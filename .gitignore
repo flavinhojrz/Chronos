@@ -1,0 +1,10 @@
+build/
+build-headless/
+.cache/
+*.o
+*.a
+*.out
+chronos
+chronos_tests
+tests_bin/
+.DS_Store
