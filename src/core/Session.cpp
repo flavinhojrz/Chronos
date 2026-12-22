@@ -56,6 +56,11 @@ void Session::setCampaignMode(bool enabled) {
     loadScenario(Scenario::createExpedition(selectedLayout_, selectedPersonality_));
 }
 
+void Session::applyProfileBonuses(const ProfileData& profile) {
+    bonusInitialCrystals_ = profile.unlockedBonusCrystal ? 1 : 0;
+    extendedStasisUnlocked_ = profile.unlockedExtendedStasis;
+}
+
 CommandResult Session::fail(const std::string& msg) {
     lastFeedback_ = msg;
     lastFeedbackIsError_ = true;
@@ -90,7 +95,8 @@ CommandResult Session::startExpedition() {
     }
     world_ = initialWorld_;
     history_.reset(world_);
-    crystals_ = Config::kInitialCrystals;
+    crystals_ = Config::kInitialCrystals + bonusInitialCrystals_;
+    usedStasisSealThisRun_ = false;
     currentLoop_ = 1;
     accumulatorSeconds_ = 0.0;
     screen_ = ScreenState::Playing;
@@ -234,9 +240,14 @@ CommandResult Session::placeItem(TileCoord tile, ItemType type) {
     item.origin = ItemOrigin::Temporal;
     item.tile = tile;
     item.pos = tileCenter(tile);
-    item.healAmount = (type == ItemType::Potion) ? Config::kPotionHealAmount : 0;
+    item.healAmount = (type == ItemType::Potion)
+                          ? Config::kPotionHealAmount
+                          : (extendedStasisUnlocked_ ? Config::kStasisDurationTicks + 30 : Config::kStasisDurationTicks);
     item.consumed = false;
     world_.items.push_back(item);
+    if (type == ItemType::StasisSeal) {
+        usedStasisSealThisRun_ = true;
+    }
 
     pushWorldEvent(world_, (type == ItemType::StasisSeal)
                                ? "Selo de Estase colocado"
@@ -276,7 +287,8 @@ CommandResult Session::startNewRun() {
     }
     world_ = initialWorld_;
     history_.reset(world_);
-    crystals_ = Config::kInitialCrystals;
+    crystals_ = Config::kInitialCrystals + bonusInitialCrystals_;
+    usedStasisSealThisRun_ = false;
     currentLoop_ = 1;
     accumulatorSeconds_ = 0.0;
     screen_ = ScreenState::Playing;

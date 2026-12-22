@@ -1,5 +1,5 @@
 # Chronos — Ecos do Tempo
-Versão 0.1 (MVP) • C++17 + Raylib + CMake
+Versão 1.1 • C++17 + Raylib + CMake
 
 Chronos é um RPG 2D top-down no qual o jogador é o guardião do tempo, não o herói. O herói explora, combate, recua e descansa autonomamente; o jogador observa e intervém consumindo cristais finitos para pausar, acelerar, retroceder no tempo ou posicionar uma poção temporal.
 

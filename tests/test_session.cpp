@@ -1,10 +1,13 @@
 #include "TestAssert.hpp"
 
 #include "core/Config.hpp"
+#include "core/Profile.hpp"
 #include "core/Session.hpp"
 #include "systems/Navigation.hpp"
 #include "world/Scenario.hpp"
 
+#include <cstdio>
+#include <fstream>
 #include <iostream>
 
 using namespace chronos;
@@ -414,6 +417,46 @@ void V10_CampaignAdvancesThroughThreeActsAndCompletes() {
     }
 }
 
+void V11_ProfilePersistenceAndUnlocksWithSchemaVersion() {
+    const std::string tempPath = "/tmp/chronos_test_profile.txt";
+    std::remove(tempPath.c_str());
+
+    ProfileData p;
+    p.runsPlayed = 3;
+    p.victories = 2;
+    p.campaignVictories = 1;
+    p.bestCrystals = 6;
+    p.unlockedBonusCrystal = true;
+    p.unlockedExtendedStasis = true;
+    p.unlockedEternalTitle = true;
+
+    CHRONOS_ASSERT(ProfileStorage::save(tempPath, p));
+    const ProfileData loaded = ProfileStorage::load(tempPath);
+    CHRONOS_ASSERT(loaded.schemaVersion == ProfileData::kCurrentSchemaVersion);
+    CHRONOS_ASSERT(loaded.runsPlayed == 3);
+    CHRONOS_ASSERT(loaded.victories == 2);
+    CHRONOS_ASSERT(loaded.campaignVictories == 1);
+    CHRONOS_ASSERT(loaded.bestCrystals == 6);
+    CHRONOS_ASSERT(loaded.unlockedBonusCrystal);
+    CHRONOS_ASSERT(loaded.unlockedExtendedStasis);
+    CHRONOS_ASSERT(loaded.unlockedEternalTitle);
+
+    Session s;
+    s.applyProfileBonuses(loaded);
+    CHRONOS_ASSERT(s.startExpedition().success);
+    CHRONOS_ASSERT(s.crystals() == Config::kInitialCrystals + 1);
+
+    // Schema inválido volta para defaults seguros
+    {
+        std::ofstream bad(tempPath, std::ios::trunc);
+        bad << "schema_version=999\nvictories=99\n";
+    }
+    const ProfileData fallback = ProfileStorage::load(tempPath);
+    CHRONOS_ASSERT(fallback.schemaVersion == ProfileData::kCurrentSchemaVersion);
+    CHRONOS_ASSERT(fallback.victories == 0);
+    std::remove(tempPath.c_str());
+}
+
 } // namespace
 
 int main() {
@@ -436,6 +479,7 @@ int main() {
         RUN_TEST(V04_PersonalitiesProduceDistinctBehavior);
         RUN_TEST(V04_HeroLevelsUpCompletesQuestAndRewindsCleanly);
         RUN_TEST(V10_CampaignAdvancesThroughThreeActsAndCompletes);
+        RUN_TEST(V11_ProfilePersistenceAndUnlocksWithSchemaVersion);
     } catch (const std::exception& ex) {
         std::cerr << "[FAIL] " << ex.what() << "\n";
         return 1;

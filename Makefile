@@ -9,6 +9,7 @@ CORE_SRCS := \
 	src/systems/HeroAI.cpp \
 	src/systems/Combat.cpp \
 	src/systems/TimeHistory.cpp \
+	src/core/Profile.cpp \
 	src/core/Simulation.cpp \
 	src/core/Session.cpp
 

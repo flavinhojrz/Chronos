@@ -67,10 +67,11 @@ void Combat::resolveItems(WorldState& world) {
             }
             if (triggered) {
                 item.consumed = true;
+                const int stunDuration = (item.healAmount > 0) ? item.healAmount : Config::kStasisDurationTicks;
                 int stunnedCount = 0;
                 for (Enemy& e : world.enemies) {
                     if (e.alive && distance(e.pos, item.pos) <= Config::kStasisEffectRadiusTiles) {
-                        e.stunnedTicks = Config::kStasisDurationTicks;
+                        e.stunnedTicks = stunDuration;
                         stunnedCount++;
                     }
                 }

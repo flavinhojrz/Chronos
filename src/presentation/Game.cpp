@@ -5,11 +5,15 @@
 #include "raylib.h"
 
 #include <algorithm>
+#include <cstdio>
 
 namespace chronos {
 
 void Game::run() {
-    InitWindow(UiLayout::kWindowWidth, UiLayout::kWindowHeight, "Chronos — Ecos do Tempo (V0.2)");
+    profile_ = ProfileStorage::load(ProfileStorage::defaultProfilePath());
+    session_.applyProfileBonuses(profile_);
+
+    InitWindow(UiLayout::kWindowWidth, UiLayout::kWindowHeight, "Chronos — Ecos do Tempo (V1.1)");
     SetTargetFPS(60);
     audio_.init();
     audio_.setVolumeLevel(settings_.volumeLevel);
@@ -66,8 +70,47 @@ void Game::run() {
             prevScreen = session_.screen();
             if (prevScreen == ScreenState::Victory) {
                 audio_.playVictory();
-            } else if (prevScreen == ScreenState::DeathDecision || prevScreen == ScreenState::Defeat) {
+                profile_.runsPlayed++;
+                profile_.victories++;
+                profile_.bestCrystals = std::max(profile_.bestCrystals, session_.crystals());
+                profile_.unlockedBonusCrystal = true;
+                if (session_.usedStasisSealThisRun()) {
+                    profile_.unlockedExtendedStasis = true;
+                }
+                if (session_.isCampaignMode()) {
+                    profile_.campaignVictories++;
+                    profile_.unlockedEternalTitle = true;
+                }
+                ProfileStorage::save(ProfileStorage::defaultProfilePath(), profile_);
+                session_.applyProfileBonuses(profile_);
+
+                char logBuf[160];
+                std::snprintf(logBuf, sizeof(logBuf),
+                              "VICTORY mode=%s layout=%d pers=%s crystals=%d loops=%d tick=%llu",
+                              session_.isCampaignMode() ? "campaign" : "single",
+                              session_.selectedLayout() + 1,
+                              session_.selectedPersonalityName().c_str(),
+                              session_.crystals(),
+                              session_.currentLoop(),
+                              static_cast<unsigned long long>(session_.world().tick));
+                ProfileStorage::appendSessionLog(ProfileStorage::defaultSessionLogPath(), logBuf);
+            } else if (prevScreen == ScreenState::DeathDecision) {
                 audio_.playDefeat();
+            } else if (prevScreen == ScreenState::Defeat) {
+                audio_.playDefeat();
+                profile_.runsPlayed++;
+                ProfileStorage::save(ProfileStorage::defaultProfilePath(), profile_);
+
+                char logBuf[160];
+                std::snprintf(logBuf, sizeof(logBuf),
+                              "DEFEAT mode=%s layout=%d pers=%s crystals=%d loops=%d tick=%llu",
+                              session_.isCampaignMode() ? "campaign" : "single",
+                              session_.selectedLayout() + 1,
+                              session_.selectedPersonalityName().c_str(),
+                              session_.crystals(),
+                              session_.currentLoop(),
+                              static_cast<unsigned long long>(session_.world().tick));
+                ProfileStorage::appendSessionLog(ProfileStorage::defaultSessionLogPath(), logBuf);
             }
         }
 

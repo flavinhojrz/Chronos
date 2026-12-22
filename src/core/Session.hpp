@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/Config.hpp"
+#include "core/Profile.hpp"
 #include "core/Simulation.hpp"
 #include "core/WorldState.hpp"
 #include "systems/TimeHistory.hpp"
@@ -47,6 +48,8 @@ public:
     void setCampaignMode(bool enabled);
     bool isCampaignMode() const { return campaignMode_; }
     int campaignAct() const { return campaignAct_; }
+    void applyProfileBonuses(const ProfileData& profile);
+    bool usedStasisSealThisRun() const { return usedStasisSealThisRun_; }
 
     CommandResult startExpedition();
     CommandResult togglePause();
@@ -90,6 +93,9 @@ private:
     bool campaignMode_ = false;
     int campaignAct_ = 1;
     int crystals_ = Config::kInitialCrystals;
+    int bonusInitialCrystals_ = 0;
+    bool extendedStasisUnlocked_ = false;
+    bool usedStasisSealThisRun_ = false;
     int currentLoop_ = 1;
     double accumulatorSeconds_ = 0.0;
     std::string lastFeedback_;
