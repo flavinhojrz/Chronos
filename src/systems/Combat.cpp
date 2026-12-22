@@ -40,7 +40,10 @@ void Combat::resolveItems(WorldState& world) {
         if (item.type == ItemType::Potion) {
             const bool onTile = (heroTile == item.tile);
             const bool inRadius = distance(hero.pos, item.pos) <= Config::kPickupRadiusTiles;
-            if ((onTile || inRadius) && hero.hp < Config::kHeroUsePotionHpThreshold) {
+            const int useThreshold = (hero.personality == HeroPersonality::Curious)
+                                           ? 90
+                                           : Config::kHeroUsePotionHpThreshold;
+            if ((onTile || inRadius) && hero.hp < useThreshold) {
                 item.consumed = true;
                 const int prevHp = hero.hp;
                 hero.hp = std::min(hero.maxHp, hero.hp + item.healAmount);
@@ -116,7 +119,7 @@ void Combat::resolveAttacks(WorldState& world) {
             if (e.id == hero.targetEnemyId && e.alive) {
                 if (distance(hero.pos, e.pos) <= Config::kHeroAttackRangeTiles) {
                     heroTargetToDamage = e.id;
-                    heroDamageToDeal = Config::kHeroAttackDamage;
+                    heroDamageToDeal = Config::kHeroAttackDamage + hero.bonusDamage;
                     hero.attackCooldownTicks = Config::kHeroAttackCooldownTicks;
                     hero.lastAttackTick = world.tick;
                     hero.lastAttackTargetPos = e.pos;
@@ -150,30 +153,7 @@ void Combat::resolveAttacks(WorldState& world) {
         }
     }
 
-    // 3. Aplicar danos simultaneamente
-    if (heroTargetToDamage != 0) {
-        for (Enemy& e : world.enemies) {
-            if (e.id == heroTargetToDamage && e.alive) {
-                e.hp = std::max(0, e.hp - heroDamageToDeal);
-                e.lastDamagedTick = world.tick;
-                e.lastDamageTaken = heroDamageToDeal;
-                e.hasTakenDamage = true;
-                if (e.hp == 0) {
-                    e.alive = false;
-                    if (e.type == EnemyType::Guardian) {
-                        world.bossDefeated = true;
-                        pushWorldEvent(world, "Guardiao da Maldicao derrotado!");
-                    } else if (e.type == EnemyType::ShadowWatcher) {
-                        pushWorldEvent(world, "Vigia Sombrio derrotado");
-                    } else {
-                        pushWorldEvent(world, "Sentinela derrotado");
-                    }
-                }
-                break;
-            }
-        }
-    }
-
+    // 3. Aplicar danos simultaneamente antes de checar level-up
     if (pendingHeroDamage > 0) {
         hero.hp = std::max(0, hero.hp - pendingHeroDamage);
         hero.lastDamagedTick = world.tick;
@@ -184,6 +164,54 @@ void Combat::resolveAttacks(WorldState& world) {
             world.heroDead = true;
             hero.intent = "Morto";
             pushWorldEvent(world, "O Heroi caiu!");
+        }
+    }
+
+    if (heroTargetToDamage != 0) {
+        for (Enemy& e : world.enemies) {
+            if (e.id == heroTargetToDamage && e.alive) {
+                e.hp = std::max(0, e.hp - heroDamageToDeal);
+                e.lastDamagedTick = world.tick;
+                e.lastDamageTaken = heroDamageToDeal;
+                e.hasTakenDamage = true;
+                if (e.hp == 0) {
+                    e.alive = false;
+                    int gainedXp = 15;
+                    if (e.type == EnemyType::Guardian) {
+                        world.bossDefeated = true;
+                        gainedXp = 50;
+                        pushWorldEvent(world, "Guardiao da Maldicao derrotado!");
+                    } else if (e.type == EnemyType::ShadowWatcher) {
+                        gainedXp = 12;
+                        world.questGuardsDefeated++;
+                        pushWorldEvent(world, "Vigia Sombrio derrotado (+12 XP)");
+                    } else {
+                        world.questGuardsDefeated++;
+                        pushWorldEvent(world, "Sentinela derrotado (+15 XP)");
+                    }
+
+                    if (!world.heroDead && hero.hp > 0) {
+                        hero.xp += gainedXp;
+                        if (!world.questGuardsRewardClaimed &&
+                            world.questGuardsTotal > 0 &&
+                            world.questGuardsDefeated >= world.questGuardsTotal) {
+                            world.questGuardsRewardClaimed = true;
+                            hero.xp += 20;
+                            pushWorldEvent(world, "Missao da Taverna concluida! (+20 XP)");
+                        }
+
+                        const int targetLevel = (hero.xp >= 60) ? 3 : ((hero.xp >= 30) ? 2 : 1);
+                        while (hero.level < targetLevel) {
+                            hero.level++;
+                            hero.bonusDamage += 3;
+                            hero.maxHp += 10;
+                            hero.hp = std::min(hero.maxHp, hero.hp + 10);
+                            pushWorldEvent(world, "Heroi subiu para Nivel " + std::to_string(hero.level) + "!");
+                        }
+                    }
+                }
+                break;
+            }
         }
     }
 }

@@ -22,6 +22,9 @@ struct WorldState {
     std::uint64_t rngState = 0x9E3779B97F4A7C15ULL;
     bool bossDefeated = false;
     bool heroDead = false;
+    int questGuardsTotal = 0;
+    int questGuardsDefeated = 0;
+    bool questGuardsRewardClaimed = false;
     std::vector<std::string> eventLog;
 };
 

@@ -40,6 +40,10 @@ public:
     int selectedLayout() const { return selectedLayout_; }
     std::string selectedLayoutName() const;
 
+    void selectPersonality(HeroPersonality personality);
+    HeroPersonality selectedPersonality() const { return selectedPersonality_; }
+    std::string selectedPersonalityName() const;
+
     CommandResult startExpedition();
     CommandResult togglePause();
     CommandResult toggleFastForward();
@@ -78,6 +82,7 @@ private:
     ScreenState screen_ = ScreenState::Title;
     TimeMode timeMode_ = TimeMode::Normal;
     int selectedLayout_ = 0;
+    HeroPersonality selectedPersonality_ = HeroPersonality::Balanced;
     int crystals_ = Config::kInitialCrystals;
     int currentLoop_ = 1;
     double accumulatorSeconds_ = 0.0;

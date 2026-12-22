@@ -87,6 +87,12 @@ InputEvents Input::process(Session& session,
             session.selectLayout(session.selectedLayout() + 1);
         } else if (IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_A)) {
             session.selectLayout(session.selectedLayout() - 1);
+        } else if (IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S)) {
+            const int nextP = (static_cast<int>(session.selectedPersonality()) + 1) % 4;
+            session.selectPersonality(static_cast<HeroPersonality>(nextP));
+        } else if (IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W)) {
+            const int prevP = (static_cast<int>(session.selectedPersonality()) + 3) % 4;
+            session.selectPersonality(static_cast<HeroPersonality>(prevP));
         }
     }
 

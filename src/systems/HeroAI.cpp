@@ -90,6 +90,26 @@ void HeroAI::update(WorldState& world, const TileMap& map) {
 
     const TileCoord heroTile = worldToTile(hero.pos);
 
+    // Parâmetros por personalidade (V0.4)
+    int fleeThreshold = Config::kHeroFleeHpThreshold;
+    int resumeThreshold = Config::kHeroResumeHpThreshold;
+    float aggroRange = Config::kHeroAggroRangeTiles;
+    float potionSeekRange = Config::kHeroPotionSeekRangeTiles;
+    int usePotionThreshold = Config::kHeroUsePotionHpThreshold;
+
+    if (hero.personality == HeroPersonality::Brave) {
+        fleeThreshold = 15;
+        resumeThreshold = 40;
+        aggroRange = 6.0f;
+    } else if (hero.personality == HeroPersonality::Prudent) {
+        fleeThreshold = 45;
+        resumeThreshold = 75;
+        potionSeekRange = 7.0f;
+    } else if (hero.personality == HeroPersonality::Curious) {
+        potionSeekRange = 8.0f;
+        usePotionThreshold = 90;
+    }
+
     // Revalidar inimigo alvo
     const Enemy* targetEnemy = findEnemyById(world, hero.targetEnemyId);
     if (!targetEnemy) {
@@ -97,7 +117,7 @@ void HeroAI::update(WorldState& world, const TileMap& map) {
     }
 
     // Buscar inimigo próximo no raio de aggro
-    const Enemy* nearbyEnemy = findNearestEnemy(world, hero.pos, Config::kHeroAggroRangeTiles);
+    const Enemy* nearbyEnemy = findNearestEnemy(world, hero.pos, aggroRange);
 
     // Checar se está preso (sem progresso por kHeroStuckTimeoutTicks)
     if (hero.state == HeroState::Exploring || hero.state == HeroState::Fleeing) {
@@ -121,7 +141,7 @@ void HeroAI::update(WorldState& world, const TileMap& map) {
     // Transições de descanso no santuário
     if (hero.state == HeroState::Resting) {
         if (nearbyEnemy != nullptr && distance(hero.pos, nearbyEnemy->pos) <= nearbyEnemy->aggroRange) {
-            if (hero.hp <= Config::kHeroFleeHpThreshold) {
+            if (hero.hp <= fleeThreshold) {
                 hero.state = HeroState::Fleeing;
             } else {
                 hero.state = HeroState::Fighting;
@@ -138,7 +158,7 @@ void HeroAI::update(WorldState& world, const TileMap& map) {
     }
 
     // Avaliar necessidade de fuga
-    if (hero.hp <= Config::kHeroFleeHpThreshold && hero.state != HeroState::Fleeing) {
+    if (hero.hp <= fleeThreshold && hero.state != HeroState::Fleeing) {
         const Item* escapePotion = findNearestReachablePotion(world, map, heroTile, hero.pos, 100.0f);
         const bool canReachSanctuary = Navigation::hasPath(map, heroTile, map.sanctuaryTile()) || heroTile == map.sanctuaryTile();
         if (escapePotion != nullptr || canReachSanctuary) {
@@ -151,7 +171,7 @@ void HeroAI::update(WorldState& world, const TileMap& map) {
     // Comportamento por estado
     if (hero.state == HeroState::Fleeing) {
         // Se já está seguro e com HP suficiente
-        if (hero.hp >= Config::kHeroResumeHpThreshold && nearbyEnemy == nullptr) {
+        if (hero.hp >= resumeThreshold && nearbyEnemy == nullptr) {
             hero.state = HeroState::Exploring;
             hero.path.clear();
             hero.intent = "Retomando exploração";
@@ -231,9 +251,9 @@ void HeroAI::update(WorldState& world, const TileMap& map) {
         return;
     }
 
-    // Se HP < 80 e há poção próxima acessível, vai coletar
-    if (hero.hp < Config::kHeroUsePotionHpThreshold) {
-        const Item* potion = findNearestReachablePotion(world, map, heroTile, hero.pos, Config::kHeroPotionSeekRangeTiles);
+    // Se HP abaixo do limiar da personalidade e há poção próxima acessível, vai coletar
+    if (hero.hp < usePotionThreshold) {
+        const Item* potion = findNearestReachablePotion(world, map, heroTile, hero.pos, potionSeekRange);
         if (potion != nullptr) {
             hero.targetItemId = potion->id;
             setPathTo(hero, map, potion->tile, false);

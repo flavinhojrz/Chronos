@@ -117,6 +117,11 @@ void drawMap(const Session& session, const PresentationSettings& settings) {
                     DrawCircleLines(px + ts / 2, py + ts / 2, pulse, Color{110, 235, 245, 210});
                     DrawCircle(px + ts / 2, py + ts / 2, 3.5f, Color{140, 245, 255, 220});
                 }
+            } else if (tt == TileType::Tavern) {
+                DrawRectangle(px, py, ts, ts, Color{88, 60, 34, 255});
+                DrawRectangleLines(px + 2, py + 2, ts - 4, ts - 4, Color{215, 165, 85, 220});
+                DrawRectangle(px + 10, py + 11, 10, 12, Color{235, 195, 105, 230});
+                DrawRectangleLines(px + 20, py + 14, 4, 6, Color{235, 195, 105, 230});
             } else if (tt == TileType::BossGoal) {
                 DrawRectangle(px, py, ts, ts, hc ? Color{90, 20, 40, 255} : Color{62, 24, 36, 255});
                 DrawRectangleLines(px + 3, py + 3, ts - 6, ts - 6, Color{225, 175, 75, 220});
@@ -313,7 +318,7 @@ void drawHud(const Session& session, const PresentationSettings& settings) {
 
     // Cabeçalho
     DrawText("CHRONOS", hx + 16, 12, 24, Color{110, 225, 255, 255});
-    DrawText("Ecos do Tempo V0.3", hx + 16, 38, 12, Color{155, 168, 188, 255});
+    DrawText("Ecos do Tempo V0.4", hx + 16, 38, 12, Color{155, 168, 188, 255});
 
     std::snprintf(buf, sizeof(buf), "Ciclo %d/%d", session.currentLoop(), Config::kMaxLoops);
     drawPanel(static_cast<float>(hx + 188), 14.0f, 92.0f, 28.0f,
@@ -332,14 +337,18 @@ void drawHud(const Session& session, const PresentationSettings& settings) {
               Color{22, 26, 35, 255}, Color{58, 66, 86, 255});
     const Hero& hero = session.world().hero;
     const bool critical = hero.hp > 0 && hero.hp <= Config::kHeroFleeHpThreshold;
-    std::snprintf(buf, sizeof(buf), "Heroi HP: %d / %d", hero.hp, hero.maxHp);
-    DrawText(buf, hx + 24, 118, 16, critical ? Color{255, 110, 110, 255} : WHITE);
-    drawBar(static_cast<float>(hx + 24), 140.0f, static_cast<float>(UiLayout::kHudWidth - 48), 12.0f,
+    std::snprintf(buf, sizeof(buf), "HP: %d/%d | Nv %d (%d XP)", hero.hp, hero.maxHp, hero.level, hero.xp);
+    DrawText(buf, hx + 24, 117, 14, critical ? Color{255, 110, 110, 255} : WHITE);
+    drawBar(static_cast<float>(hx + 24), 137.0f, static_cast<float>(UiLayout::kHudWidth - 48), 10.0f,
             static_cast<float>(hero.hp) / static_cast<float>(hero.maxHp),
             critical ? RED : Color{75, 215, 120, 255}, Color{14, 16, 22, 255}, Color{100, 115, 140, 255});
 
-    DrawText("Intencao atual:", hx + 24, 160, 12, Color{145, 158, 178, 255});
-    drawWrappedText(hero.intent, hx + 24, 176, UiLayout::kHudWidth - 48, 14, Color{240, 232, 185, 255});
+    std::snprintf(buf, sizeof(buf), "%s | Guardas %d/%d",
+                  personalityName(hero.personality).c_str(),
+                  session.world().questGuardsDefeated,
+                  session.world().questGuardsTotal);
+    DrawText(buf, hx + 24, 152, 12, Color{145, 185, 215, 255});
+    drawWrappedText(hero.intent, hx + 24, 170, UiLayout::kHudWidth - 48, 13, Color{240, 232, 185, 255});
 
     // Card do Fluxo Temporal & Histórico
     drawPanel(static_cast<float>(hx + 14), 222.0f, static_cast<float>(UiLayout::kHudWidth - 28), 104.0f,
@@ -564,10 +573,11 @@ void drawOverlays(const Session& session,
     };
 
     if (session.screen() == ScreenState::Title) {
-        char titleSub[256];
+        char titleSub[320];
         std::snprintf(titleSub, sizeof(titleSub),
-                      "Voce controla o tempo, nao o heroi.\nMapa [< / >]: %d/3 - %s\n\nPressione [Enter] para iniciar a expedicao.",
-                      session.selectedLayout() + 1, session.selectedLayoutName().c_str());
+                      "Mapa [< / >]: %d/3 - %s\nPersonalidade [Cima / Baixo]: %s\n\nPressione [Enter] para iniciar a expedicao.",
+                      session.selectedLayout() + 1, session.selectedLayoutName().c_str(),
+                      session.selectedPersonalityName().c_str());
         drawCenterModal("CHRONOS - Ecos do Tempo",
                         titleSub,
                         Color{110, 230, 255, 255}, true);

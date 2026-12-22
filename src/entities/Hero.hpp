@@ -17,12 +17,38 @@ enum class HeroState {
     Dead
 };
 
+enum class HeroPersonality {
+    Balanced,
+    Brave,
+    Prudent,
+    Curious
+};
+
+inline std::string personalityName(HeroPersonality p) {
+    switch (p) {
+    case HeroPersonality::Brave:
+        return "Corajoso";
+    case HeroPersonality::Prudent:
+        return "Prudente";
+    case HeroPersonality::Curious:
+        return "Curioso";
+    case HeroPersonality::Balanced:
+    default:
+        return "Equilibrado";
+    }
+}
+
 struct Hero {
     EntityId id = 1;
     Vec2 pos{};
     int hp = Config::kHeroMaxHp;
     int maxHp = Config::kHeroMaxHp;
     HeroState state = HeroState::Exploring;
+    HeroPersonality personality = HeroPersonality::Balanced;
+
+    int level = 1;
+    int xp = 0;
+    int bonusDamage = 0;
 
     EntityId targetEnemyId = 0;
     EntityId targetItemId = 0;

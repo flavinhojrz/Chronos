@@ -40,7 +40,7 @@ bool TileMap::isWalkablePos(Vec2 p) const {
 
 bool TileMap::isSanctuary(TileCoord t) const {
     const TileType tt = at(t);
-    return tt == TileType::Sanctuary || tt == TileType::Spawn;
+    return tt == TileType::Sanctuary || tt == TileType::Spawn || tt == TileType::Tavern;
 }
 
 } // namespace chronos

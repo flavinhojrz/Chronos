@@ -19,7 +19,7 @@ namespace {
 const std::vector<std::string> kLayout1 = {
     "################################",
     "#......#..........#............#",
-    "#.HHHH.#..........#............#",
+    "#.VHHH.#..........#............#",
     "#.HSSH.#....##....#...####.....#",
     "#.HHHH............#............#",
     "#......#..........#............#",
@@ -43,7 +43,7 @@ const std::vector<std::string> kLayout1 = {
 const std::vector<std::string> kLayout2 = {
     "################################",
     "#......#.......................#",
-    "#.HHHH.#..####....####....###..#",
+    "#.VHHH.#..####....####....###..#",
     "#.HSSH....#..........#.........#",
     "#.HHHH.#..#..######..#....##...#",
     "#......#..#..........#.........#",
@@ -67,7 +67,7 @@ const std::vector<std::string> kLayout2 = {
 const std::vector<std::string> kLayout3 = {
     "################################",
     "#......#.......................#",
-    "#.HHHH.#....###.......###......#",
+    "#.VHHH.#....###.......###......#",
     "#.HSSH.#.......................#",
     "#.HHHH.......T...........#.....#",
     "#......#....###.......###......#",
@@ -105,6 +105,9 @@ TileMap buildMapFromStrings(const std::vector<std::string>& rows) {
                 break;
             case 'H':
                 map.set(x, y, TileType::Sanctuary);
+                break;
+            case 'V':
+                map.set(x, y, TileType::Tavern);
                 break;
             case 'T':
                 map.set(x, y, TileType::TrapFloor);
@@ -195,10 +198,10 @@ std::string Scenario::layoutName(int layoutIndex) {
 }
 
 ScenarioData Scenario::createDefaultExpedition() {
-    return createExpedition(0);
+    return createExpedition(0, HeroPersonality::Balanced);
 }
 
-ScenarioData Scenario::createExpedition(int layoutIndex) {
+ScenarioData Scenario::createExpedition(int layoutIndex, HeroPersonality personality) {
     const int idx = (layoutIndex >= 0 && layoutIndex < kLayoutCount) ? layoutIndex : 0;
     ScenarioData data;
     if (idx == 1) {
@@ -215,13 +218,15 @@ ScenarioData Scenario::createExpedition(int layoutIndex) {
 
     ws.hero.id = 1;
     ws.hero.pos = tileCenter(data.map.spawnTile());
-    ws.hero.hp = Config::kHeroMaxHp;
-    ws.hero.maxHp = Config::kHeroMaxHp;
+    ws.hero.personality = personality;
+    ws.hero.maxHp = Config::kHeroMaxHp + (personality == HeroPersonality::Prudent ? 15 : 0);
+    ws.hero.hp = ws.hero.maxHp;
+    ws.hero.bonusDamage = (personality == HeroPersonality::Brave) ? 3 : 0;
     ws.hero.state = HeroState::Exploring;
     ws.hero.goalTile = data.map.bossGoalTile();
     ws.hero.lastProgressPos = ws.hero.pos;
     ws.hero.intent = "Explorando rumo à Câmara";
-    pushWorldEvent(ws, "Expedicao iniciada: " + layoutName(idx));
+    pushWorldEvent(ws, "Taverna: elimine os guardas e o Guardiao!");
 
     if (idx == 1) {
         ws.enemies.push_back(makeShadowWatcher(ws.nextEntityId++, TileCoord{14, 9}));
@@ -237,6 +242,12 @@ ScenarioData Scenario::createExpedition(int layoutIndex) {
         ws.enemies.push_back(makeSentinel(ws.nextEntityId++, TileCoord{11, 9}));
         ws.enemies.push_back(makeSentinel(ws.nextEntityId++, TileCoord{21, 9}));
         ws.enemies.push_back(makeGuardian(ws.nextEntityId++, TileCoord{27, 10}));
+    }
+
+    for (const Enemy& e : ws.enemies) {
+        if (e.type != EnemyType::Guardian) {
+            ws.questGuardsTotal++;
+        }
     }
 
     // Armadilhas nas Ruínas (tiles marcados com 'T')

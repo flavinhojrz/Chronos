@@ -31,11 +31,20 @@ void Session::loadScenario(ScenarioData scenario) {
 void Session::selectLayout(int layoutIndex) {
     const int clamped = (layoutIndex % Scenario::kLayoutCount + Scenario::kLayoutCount) % Scenario::kLayoutCount;
     selectedLayout_ = clamped;
-    loadScenario(Scenario::createExpedition(selectedLayout_));
+    loadScenario(Scenario::createExpedition(selectedLayout_, selectedPersonality_));
 }
 
 std::string Session::selectedLayoutName() const {
     return Scenario::layoutName(selectedLayout_);
+}
+
+void Session::selectPersonality(HeroPersonality personality) {
+    selectedPersonality_ = personality;
+    loadScenario(Scenario::createExpedition(selectedLayout_, selectedPersonality_));
+}
+
+std::string Session::selectedPersonalityName() const {
+    return personalityName(selectedPersonality_);
 }
 
 CommandResult Session::fail(const std::string& msg) {

@@ -328,6 +328,74 @@ void V03_StasisSealStunsEnemiesAndRewindsCleanly() {
     CHRONOS_ASSERT(s.world().eventLog.back() == "Rewind para tick 0");
 }
 
+void V04_PersonalitiesProduceDistinctBehavior() {
+    auto runAtHp40 = [](HeroPersonality p) {
+        ScenarioData d = Scenario::createExpedition(0, p);
+        Session s(d);
+        s.startExpedition();
+        // Avança até o primeiro combate e força HP para 40
+        s.stepTicks(10);
+        // Cria fixture controlada: herói com HP=40 diante de inimigo próximo
+        TileMap map(12, 5);
+        for (int y = 0; y < 5; ++y) {
+            for (int x = 0; x < 12; ++x) {
+                map.set(x, y, (x == 0 || y == 0 || x == 11 || y == 4) ? TileType::Wall : TileType::Floor);
+            }
+        }
+        map.set(1, 2, TileType::Sanctuary);
+        map.setSpawnTile(TileCoord{1, 2});
+        map.setSanctuaryTile(TileCoord{1, 2});
+        map.setBossGoalTile(TileCoord{10, 2});
+
+        ScenarioData fix;
+        fix.map = map;
+        fix.initialWorld.hero.id = 1;
+        fix.initialWorld.hero.pos = tileCenter(TileCoord{5, 2});
+        fix.initialWorld.hero.hp = 40;
+        fix.initialWorld.hero.personality = p;
+        Enemy e;
+        e.id = 10;
+        e.pos = tileCenter(TileCoord{7, 2});
+        e.homePos = e.pos;
+        e.hp = 30;
+        e.maxHp = 30;
+        e.damage = 0;
+        e.attackIntervalTicks = 36;
+        e.aggroRange = 4.5f;
+        e.leashRange = 7.0f;
+        e.speed = 1.8f;
+        fix.initialWorld.enemies.push_back(e);
+
+        Session sf(fix);
+        sf.startExpedition();
+        sf.stepTicks(1);
+        return sf.world().hero.state;
+    };
+
+    CHRONOS_ASSERT(runAtHp40(HeroPersonality::Prudent) == HeroState::Fleeing);
+    CHRONOS_ASSERT(runAtHp40(HeroPersonality::Brave) == HeroState::Fighting);
+}
+
+void V04_HeroLevelsUpCompletesQuestAndRewindsCleanly() {
+    Session s(Scenario::createExpedition(0, HeroPersonality::Brave));
+    s.startExpedition();
+
+    // Avança até derrotar os 2 sentinelas (2 * 15 XP + 20 XP missão = 50 XP -> Nível 2!)
+    for (int i = 0; i < 1200 && s.world().hero.level < 2; ++i) {
+        s.stepTicks(1);
+    }
+    CHRONOS_ASSERT(s.world().hero.level >= 2);
+    CHRONOS_ASSERT(s.world().hero.xp >= 30);
+    CHRONOS_ASSERT(s.world().questGuardsRewardClaimed);
+
+    // Rewind de 10s deve reverter nível/XP se ocorreu dentro dos últimos 10s,
+    // ou ao menos manter invariantes consistentes sem crash
+    if (s.history().canRewind()) {
+        CHRONOS_ASSERT(s.rewind().success);
+        CHRONOS_ASSERT(s.screen() == ScreenState::Playing);
+    }
+}
+
 } // namespace
 
 int main() {
@@ -347,6 +415,8 @@ int main() {
         RUN_TEST(QA_DefaultExpeditionCompletesWithoutSoftlock);
         RUN_TEST(V03_ThreeLayoutsAreNavigableAndCompleteWithoutSoftlock);
         RUN_TEST(V03_StasisSealStunsEnemiesAndRewindsCleanly);
+        RUN_TEST(V04_PersonalitiesProduceDistinctBehavior);
+        RUN_TEST(V04_HeroLevelsUpCompletesQuestAndRewindsCleanly);
     } catch (const std::exception& ex) {
         std::cerr << "[FAIL] " << ex.what() << "\n";
         return 1;

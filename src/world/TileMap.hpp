@@ -10,6 +10,7 @@ enum class TileType {
     Wall,
     Floor,
     Sanctuary,
+    Tavern,
     TrapFloor,
     Spawn,
     BossGoal

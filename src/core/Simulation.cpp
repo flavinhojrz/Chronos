@@ -34,7 +34,10 @@ void moveHero(WorldState& world, const TileMap& map) {
     if (hero.pathIndex < hero.path.size()) {
         const TileCoord nextTile = hero.path[hero.pathIndex];
         const Vec2 target = tileCenter(nextTile);
-        hero.pos = Navigation::moveTowards(map, hero.pos, target, Config::kHeroSpeedTilesPerSec, dt);
+        const float speed = (hero.personality == HeroPersonality::Curious)
+                                ? 2.75f
+                                : Config::kHeroSpeedTilesPerSec;
+        hero.pos = Navigation::moveTowards(map, hero.pos, target, speed, dt);
         if (distance(hero.pos, target) < 0.08f) {
             hero.pos = target;
             hero.pathIndex++;
