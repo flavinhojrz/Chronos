@@ -25,6 +25,13 @@ struct Enemy {
     float speed = 1.8f;
     bool alive = true;
     bool aggroed = false;
+
+    // Telemetria visual reversível (V0.2)
+    Tick lastAttackTick = 0;
+    bool hasAttacked = false;
+    Tick lastDamagedTick = 0;
+    int lastDamageTaken = 0;
+    bool hasTakenDamage = false;
 };
 
 } // namespace chronos

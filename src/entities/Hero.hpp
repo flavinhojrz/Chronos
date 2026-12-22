@@ -35,6 +35,19 @@ struct Hero {
     Vec2 lastProgressPos{};
     int healAccumulatorTicks = 0;
     std::string intent = "Explorando";
+
+    // Telemetria visual reversível (V0.2)
+    Tick lastAttackTick = 0;
+    Vec2 lastAttackTargetPos{};
+    bool hasAttacked = false;
+
+    Tick lastDamagedTick = 0;
+    int lastDamageTaken = 0;
+    bool hasTakenDamage = false;
+
+    Tick lastHealedTick = 0;
+    int lastHealAmount = 0;
+    bool hasHealed = false;
 };
 
 } // namespace chronos

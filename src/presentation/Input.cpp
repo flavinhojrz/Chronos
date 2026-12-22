@@ -12,7 +12,11 @@ bool isPointInRect(Vector2 p, float x, float y, float w, float h) {
 
 } // namespace
 
-void Input::process(Session& session, TileCoord& outHoveredTile, bool& outHasHoverTile) {
+InputEvents Input::process(Session& session,
+                           PresentationSettings& settings,
+                           TileCoord& outHoveredTile,
+                           bool& outHasHoverTile) {
+    InputEvents events;
     const Vector2 mouse = GetMousePosition();
     outHasHoverTile = false;
 
@@ -38,7 +42,9 @@ void Input::process(Session& session, TileCoord& outHoveredTile, bool& outHasHov
     }
 
     if (IsKeyPressed(KEY_SPACE)) {
-        session.togglePause();
+        if (session.togglePause().success) {
+            events.pauseToggled = true;
+        }
     }
 
     if (IsKeyPressed(KEY_F)) {
@@ -46,7 +52,9 @@ void Input::process(Session& session, TileCoord& outHoveredTile, bool& outHasHov
     }
 
     if (IsKeyPressed(KEY_R)) {
-        session.rewind();
+        if (session.rewind().success) {
+            events.rewindTriggered = true;
+        }
     }
 
     if (IsKeyPressed(KEY_N)) {
@@ -55,11 +63,24 @@ void Input::process(Session& session, TileCoord& outHoveredTile, bool& outHasHov
         }
     }
 
+    if (IsKeyPressed(KEY_M)) {
+        settings.volumeLevel = (settings.volumeLevel + 1) % 3;
+        events.volumeChanged = true;
+    }
+
+    if (IsKeyPressed(KEY_C)) {
+        settings.highContrast = !settings.highContrast;
+    }
+
+    if (IsKeyPressed(KEY_I)) {
+        settings.showMetrics = !settings.showMetrics;
+    }
+
     // Mouse esquerdo: colocar poção no mapa ou clicar nos botões do HUD
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
         if (outHasHoverTile && session.screen() == ScreenState::Playing) {
             session.placePotion(outHoveredTile);
-            return;
+            return events;
         }
 
         const float bx = UiLayout::kBtnX;
@@ -67,11 +88,11 @@ void Input::process(Session& session, TileCoord& outHoveredTile, bool& outHasHov
         const float bh = UiLayout::kBtnH;
 
         if (isPointInRect(mouse, bx, UiLayout::kBtnPauseY, bw, bh)) {
-            session.togglePause();
+            if (session.togglePause().success) events.pauseToggled = true;
         } else if (isPointInRect(mouse, bx, UiLayout::kBtnFastY, bw, bh)) {
             session.toggleFastForward();
         } else if (isPointInRect(mouse, bx, UiLayout::kBtnRewindY, bw, bh)) {
-            session.rewind();
+            if (session.rewind().success) events.rewindTriggered = true;
         } else if (isPointInRect(mouse, bx, UiLayout::kBtnActionY, bw, bh)) {
             if (session.screen() == ScreenState::Title) {
                 session.startExpedition();
@@ -80,8 +101,17 @@ void Input::process(Session& session, TileCoord& outHoveredTile, bool& outHasHov
             } else {
                 session.startNewRun();
             }
+        } else if (isPointInRect(mouse, bx, UiLayout::kOptY, UiLayout::kOptW, UiLayout::kOptH)) {
+            settings.volumeLevel = (settings.volumeLevel + 1) % 3;
+            events.volumeChanged = true;
+        } else if (isPointInRect(mouse, bx + UiLayout::kOptW + 6.0f, UiLayout::kOptY, UiLayout::kOptW, UiLayout::kOptH)) {
+            settings.highContrast = !settings.highContrast;
+        } else if (isPointInRect(mouse, bx + (UiLayout::kOptW + 6.0f) * 2.0f, UiLayout::kOptY, UiLayout::kOptW, UiLayout::kOptH)) {
+            settings.showMetrics = !settings.showMetrics;
         }
     }
+
+    return events;
 }
 
 } // namespace chronos

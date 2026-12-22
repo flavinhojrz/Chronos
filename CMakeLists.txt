@@ -41,6 +41,7 @@ if(CHRONOS_BUILD_GAME)
     if(raylib_FOUND OR RAYLIB_FOUND)
         add_executable(chronos
             src/main.cpp
+            src/presentation/Audio.cpp
             src/presentation/Input.cpp
             src/presentation/Renderer.cpp
             src/presentation/Game.cpp

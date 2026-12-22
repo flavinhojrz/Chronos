@@ -1,6 +1,8 @@
 #pragma once
 
 #include "core/Session.hpp"
+#include "presentation/Audio.hpp"
+#include "presentation/Input.hpp"
 
 namespace chronos {
 
@@ -10,6 +12,8 @@ public:
 
 private:
     Session session_;
+    Audio audio_;
+    PresentationSettings settings_;
 };
 
 } // namespace chronos

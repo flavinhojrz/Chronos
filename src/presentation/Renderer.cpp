@@ -9,7 +9,6 @@
 #include <cmath>
 #include <cstdio>
 #include <string>
-#include <vector>
 
 namespace chronos {
 
@@ -51,14 +50,13 @@ void drawCrystalIcon(int cx, int cy, int size, Color col) {
 
 void drawPotionSprite(int cx, int cy, bool temporal) {
     const Color liquid = temporal ? Color{70, 235, 255, 255} : Color{75, 215, 115, 255};
-    const Color glow = temporal ? Color{70, 235, 255, 70} : Color{75, 215, 115, 50};
+    const Color glow = temporal ? Color{70, 235, 255, 75} : Color{75, 215, 115, 50};
     DrawCircle(cx, cy, 12.0f, glow);
-    // Frasco
     DrawCircle(cx, cy + 2, 7.0f, liquid);
     DrawRectangle(cx - 3, cy - 8, 6, 5, Color{200, 215, 230, 230});
-    DrawRectangle(cx - 4, cy - 10, 8, 3, Color{185, 130, 75, 255}); // Rolha
+    DrawRectangle(cx - 4, cy - 10, 8, 3, Color{185, 130, 75, 255});
     DrawCircleLines(cx, cy + 2, 7.5f, WHITE);
-    DrawCircle(cx - 2, cy, 2.0f, Color{255, 255, 255, 200}); // Brilho
+    DrawCircle(cx - 2, cy, 2.0f, Color{255, 255, 255, 200});
 }
 
 void drawWrappedText(const std::string& text, int x, int y, int maxWidth, int fontSize, Color color) {
@@ -91,10 +89,11 @@ void drawWrappedText(const std::string& text, int x, int y, int maxWidth, int fo
     }
 }
 
-void drawMap(const Session& session) {
+void drawMap(const Session& session, const PresentationSettings& settings) {
     const TileMap& map = session.map();
     const int ts = UiLayout::kTileSize;
     const float timeSec = static_cast<float>(GetTime());
+    const bool hc = settings.highContrast;
 
     for (int y = 0; y < map.height(); ++y) {
         for (int x = 0; x < map.width(); ++x) {
@@ -104,30 +103,32 @@ void drawMap(const Session& session) {
             const bool checker = ((x + y) % 2) == 0;
 
             if (tt == TileType::Wall) {
-                DrawRectangle(px, py, ts, ts, Color{18, 20, 27, 255});
-                DrawRectangle(px + 2, py + 2, ts - 4, ts - 6, Color{34, 38, 50, 255});
-                DrawLine(px + 2, py + 2, px + ts - 3, py + 2, Color{56, 62, 78, 255});
+                DrawRectangle(px, py, ts, ts, hc ? Color{10, 10, 14, 255} : Color{18, 20, 27, 255});
+                DrawRectangle(px + 2, py + 2, ts - 4, ts - 6, hc ? Color{48, 52, 68, 255} : Color{34, 38, 50, 255});
+                DrawLine(px + 2, py + 2, px + ts - 3, py + 2, hc ? WHITE : Color{56, 62, 78, 255});
                 DrawRectangle(px + 2, py + ts - 5, ts - 4, 3, Color{22, 24, 32, 255});
             } else if (tt == TileType::Sanctuary || tt == TileType::Spawn) {
-                const Color base = checker ? Color{22, 58, 70, 255} : Color{26, 66, 78, 255};
+                const Color base = hc ? Color{15, 78, 95, 255}
+                                      : (checker ? Color{22, 58, 70, 255} : Color{26, 66, 78, 255});
                 DrawRectangle(px, py, ts, ts, base);
-                DrawRectangleLines(px, py, ts, ts, Color{40, 105, 120, 110});
+                DrawRectangleLines(px, py, ts, ts, hc ? Color{120, 240, 255, 160} : Color{40, 105, 120, 110});
                 if (tt == TileType::Spawn) {
                     const float pulse = 9.0f + 1.5f * std::sin(timeSec * 2.5f);
-                    DrawCircleLines(px + ts / 2, py + ts / 2, pulse, Color{110, 235, 245, 200});
+                    DrawCircleLines(px + ts / 2, py + ts / 2, pulse, Color{110, 235, 245, 210});
                     DrawCircle(px + ts / 2, py + ts / 2, 3.5f, Color{140, 245, 255, 220});
                 }
             } else if (tt == TileType::BossGoal) {
-                DrawRectangle(px, py, ts, ts, Color{62, 24, 36, 255});
-                DrawRectangleLines(px + 3, py + 3, ts - 6, ts - 6, Color{225, 175, 75, 210});
-                DrawCircleLines(px + ts / 2, py + ts / 2, 7.0f, Color{240, 190, 90, 180});
+                DrawRectangle(px, py, ts, ts, hc ? Color{90, 20, 40, 255} : Color{62, 24, 36, 255});
+                DrawRectangleLines(px + 3, py + 3, ts - 6, ts - 6, Color{225, 175, 75, 220});
+                DrawCircleLines(px + ts / 2, py + ts / 2, 7.0f, Color{240, 190, 90, 190});
             } else if (tt == TileType::TrapFloor) {
                 DrawRectangle(px, py, ts, ts, Color{40, 34, 42, 255});
-                DrawRectangleLines(px, py, ts, ts, Color{70, 50, 60, 150});
+                DrawRectangleLines(px, py, ts, ts, hc ? YELLOW : Color{70, 50, 60, 150});
             } else {
-                const Color floorCol = checker ? Color{33, 37, 47, 255} : Color{36, 40, 51, 255};
+                const Color floorCol = hc ? (checker ? Color{26, 28, 34, 255} : Color{30, 32, 40, 255})
+                                          : (checker ? Color{33, 37, 47, 255} : Color{36, 40, 51, 255});
                 DrawRectangle(px, py, ts, ts, floorCol);
-                DrawRectangleLines(px, py, ts, ts, Color{26, 29, 37, 90});
+                DrawRectangleLines(px, py, ts, ts, hc ? Color{55, 60, 75, 130} : Color{26, 29, 37, 90});
             }
         }
     }
@@ -182,12 +183,18 @@ void drawEntities(const Session& session) {
         }
         const int cx = UiLayout::kMapOffsetX + static_cast<int>(e.pos.x * ts);
         const int cy = UiLayout::kMapOffsetY + static_cast<int>(e.pos.y * ts);
+        const bool hitFlash = e.hasTakenDamage && (ws.tick >= e.lastDamagedTick) && (ws.tick - e.lastDamagedTick <= 5);
+        const bool atkPulse = e.hasAttacked && (ws.tick >= e.lastAttackTick) && (ws.tick - e.lastAttackTick <= 6);
+
+        if (atkPulse) {
+            DrawCircleLines(cx, cy, 18.0f, Color{255, 130, 80, 200});
+        }
+
         if (e.type == EnemyType::Guardian) {
-            DrawCircle(cx, cy + 2, 14.0f, Color{0, 0, 0, 90}); // Sombra
-            DrawCircle(cx, cy, 13.0f, Color{155, 40, 95, 255});
-            DrawCircle(cx, cy, 7.0f, Color{220, 75, 135, 255});
+            DrawCircle(cx, cy + 2, 14.0f, Color{0, 0, 0, 90});
+            DrawCircle(cx, cy, 13.0f, hitFlash ? WHITE : Color{155, 40, 95, 255});
+            DrawCircle(cx, cy, 7.0f, hitFlash ? Color{255, 220, 220, 255} : Color{220, 75, 135, 255});
             DrawCircleLines(cx, cy, 14.0f, Color{255, 205, 85, 255});
-            // Chifres/coroa
             DrawTriangle(Vector2{static_cast<float>(cx - 10), static_cast<float>(cy - 8)},
                          Vector2{static_cast<float>(cx - 4), static_cast<float>(cy - 13)},
                          Vector2{static_cast<float>(cx - 12), static_cast<float>(cy - 17)},
@@ -200,15 +207,23 @@ void drawEntities(const Session& session) {
                     static_cast<float>(e.hp) / static_cast<float>(e.maxHp),
                     Color{235, 65, 85, 255}, Color{25, 25, 32, 220}, Color{220, 180, 90, 200});
         } else {
-            DrawRectangle(cx - 9, cy - 7, 18, 18, Color{0, 0, 0, 80}); // Sombra
+            DrawRectangle(cx - 9, cy - 7, 18, 18, Color{0, 0, 0, 80});
             DrawRectangleRounded(Rectangle{static_cast<float>(cx - 9), static_cast<float>(cy - 9), 18.0f, 18.0f},
-                                 0.25f, 4, Color{215, 95, 45, 255});
+                                 0.25f, 4, hitFlash ? WHITE : Color{215, 95, 45, 255});
             DrawCircle(cx, cy, 4.0f, Color{255, 200, 110, 255});
             DrawRectangleRoundedLinesEx(Rectangle{static_cast<float>(cx - 9), static_cast<float>(cy - 9), 18.0f, 18.0f},
                                         0.25f, 4, 1.5f, Color{255, 185, 130, 255});
             drawBar(static_cast<float>(cx - 12), static_cast<float>(cy - 17), 24.0f, 4.0f,
                     static_cast<float>(e.hp) / static_cast<float>(e.maxHp),
                     ORANGE, Color{25, 25, 32, 220}, Color{180, 150, 130, 180});
+        }
+
+        // Número flutuante de dano recebido pelo inimigo
+        if (e.hasTakenDamage && (ws.tick >= e.lastDamagedTick) && (ws.tick - e.lastDamagedTick <= 18)) {
+            const int age = static_cast<int>(ws.tick - e.lastDamagedTick);
+            char dmgBuf[16];
+            std::snprintf(dmgBuf, sizeof(dmgBuf), "-%d", e.lastDamageTaken);
+            DrawText(dmgBuf, cx - 8, cy - 30 - age / 2, 13, YELLOW);
         }
     }
 
@@ -217,67 +232,94 @@ void drawEntities(const Session& session) {
     const int hx = UiLayout::kMapOffsetX + static_cast<int>(h.pos.x * ts);
     const int hy = UiLayout::kMapOffsetY + static_cast<int>(h.pos.y * ts);
     const bool criticalHp = h.hp > 0 && h.hp <= Config::kHeroFleeHpThreshold;
+    const bool heroHitFlash = h.hasTakenDamage && (ws.tick >= h.lastDamagedTick) && (ws.tick - h.lastDamagedTick <= 5);
 
     if (criticalHp) {
         const float ring = 13.0f + 2.5f * std::sin(timeSec * 10.0f);
         DrawCircleLines(hx, hy, ring, Color{255, 70, 70, 220});
     }
-    DrawCircle(hx, hy + 2, 10.5f, Color{0, 0, 0, 95}); // Sombra
-    const Color bodyCol = (h.state == HeroState::Dead)
-                              ? Color{110, 110, 120, 255}
-                              : (criticalHp ? Color{230, 95, 105, 255} : Color{75, 165, 255, 255});
+
+    // Arco de ataque do herói
+    if (h.hasAttacked && (ws.tick >= h.lastAttackTick) && (ws.tick - h.lastAttackTick <= 6)) {
+        const int tx = UiLayout::kMapOffsetX + static_cast<int>(h.lastAttackTargetPos.x * ts);
+        const int ty = UiLayout::kMapOffsetY + static_cast<int>(h.lastAttackTargetPos.y * ts);
+        DrawLineEx(Vector2{static_cast<float>(hx), static_cast<float>(hy)},
+                   Vector2{static_cast<float>(tx), static_cast<float>(ty)},
+                   3.5f, Color{150, 240, 255, 220});
+        DrawCircleLines(tx, ty, 12.0f, WHITE);
+    }
+
+    DrawCircle(hx, hy + 2, 10.5f, Color{0, 0, 0, 95});
+    Color bodyCol = (h.state == HeroState::Dead)
+                        ? Color{110, 110, 120, 255}
+                        : (criticalHp ? Color{230, 95, 105, 255} : Color{75, 165, 255, 255});
+    if (heroHitFlash) {
+        bodyCol = Color{255, 220, 220, 255};
+    }
     DrawCircle(hx, hy, 10.0f, bodyCol);
-    DrawCircle(hx, hy - 2, 5.0f, Color{215, 240, 255, 230}); // Elmo/visor
+    DrawCircle(hx, hy - 2, 5.0f, Color{215, 240, 255, 230});
     DrawCircleLines(hx, hy, 10.5f, WHITE);
     drawBar(static_cast<float>(hx - 15), static_cast<float>(hy - 19), 30.0f, 5.0f,
             static_cast<float>(h.hp) / static_cast<float>(h.maxHp),
             criticalHp ? RED : Color{80, 225, 120, 255}, Color{22, 24, 30, 230}, WHITE);
+
+    // Popups de dano e cura do herói
+    if (h.hasTakenDamage && (ws.tick >= h.lastDamagedTick) && (ws.tick - h.lastDamagedTick <= 18)) {
+        const int age = static_cast<int>(ws.tick - h.lastDamagedTick);
+        char dmgBuf[16];
+        std::snprintf(dmgBuf, sizeof(dmgBuf), "-%d", h.lastDamageTaken);
+        DrawText(dmgBuf, hx - 10, hy - 32 - age / 2, 14, Color{255, 95, 95, 255});
+    }
+    if (h.hasHealed && (ws.tick >= h.lastHealedTick) && (ws.tick - h.lastHealedTick <= 22)) {
+        const int age = static_cast<int>(ws.tick - h.lastHealedTick);
+        char healBuf[16];
+        std::snprintf(healBuf, sizeof(healBuf), "+%d", h.lastHealAmount);
+        DrawText(healBuf, hx + 6, hy - 30 - age / 2, 14, Color{110, 255, 150, 255});
+    }
 }
 
-void drawHud(const Session& session) {
+void drawHud(const Session& session, const PresentationSettings& settings) {
     const int hx = UiLayout::kHudX;
     const Vector2 mouse = GetMousePosition();
     char buf[128];
 
-    // Fundo do painel lateral
     DrawRectangle(hx, 0, UiLayout::kHudWidth, UiLayout::kWindowHeight, Color{15, 18, 25, 255});
     DrawLineEx(Vector2{static_cast<float>(hx), 0.0f},
                Vector2{static_cast<float>(hx), static_cast<float>(UiLayout::kWindowHeight)},
                2.0f, Color{55, 65, 85, 255});
 
     // Cabeçalho
-    DrawText("CHRONOS", hx + 16, 14, 24, Color{110, 225, 255, 255});
-    DrawText("Ecos do Tempo", hx + 16, 40, 13, Color{155, 168, 188, 255});
+    DrawText("CHRONOS", hx + 16, 12, 24, Color{110, 225, 255, 255});
+    DrawText("Ecos do Tempo V0.2", hx + 16, 38, 12, Color{155, 168, 188, 255});
 
-    // Pill de Ciclo
     std::snprintf(buf, sizeof(buf), "Ciclo %d/%d", session.currentLoop(), Config::kMaxLoops);
-    drawPanel(static_cast<float>(hx + 188), 16.0f, 92.0f, 28.0f,
+    drawPanel(static_cast<float>(hx + 188), 14.0f, 92.0f, 28.0f,
               Color{28, 35, 48, 255}, Color{85, 110, 145, 255});
-    DrawText(buf, hx + 198, 23, 14, WHITE);
+    DrawText(buf, hx + 198, 21, 14, WHITE);
 
     // Card de Cristais
-    drawPanel(static_cast<float>(hx + 14), 64.0f, static_cast<float>(UiLayout::kHudWidth - 28), 42.0f,
+    drawPanel(static_cast<float>(hx + 14), 60.0f, static_cast<float>(UiLayout::kHudWidth - 28), 40.0f,
               Color{22, 30, 42, 255}, Color{65, 120, 150, 255});
-    drawCrystalIcon(hx + 34, 85, 10, Color{95, 235, 255, 255});
+    drawCrystalIcon(hx + 34, 80, 10, Color{95, 235, 255, 255});
     std::snprintf(buf, sizeof(buf), "Cristais: %d", session.crystals());
-    DrawText(buf, hx + 52, 76, 19, Color{140, 240, 255, 255});
+    DrawText(buf, hx + 52, 71, 19, Color{140, 240, 255, 255});
 
     // Card do Herói
-    drawPanel(static_cast<float>(hx + 14), 116.0f, static_cast<float>(UiLayout::kHudWidth - 28), 108.0f,
+    drawPanel(static_cast<float>(hx + 14), 108.0f, static_cast<float>(UiLayout::kHudWidth - 28), 106.0f,
               Color{22, 26, 35, 255}, Color{58, 66, 86, 255});
     const Hero& hero = session.world().hero;
     const bool critical = hero.hp > 0 && hero.hp <= Config::kHeroFleeHpThreshold;
     std::snprintf(buf, sizeof(buf), "Heroi HP: %d / %d", hero.hp, hero.maxHp);
-    DrawText(buf, hx + 24, 126, 16, critical ? Color{255, 110, 110, 255} : WHITE);
-    drawBar(static_cast<float>(hx + 24), 148.0f, static_cast<float>(UiLayout::kHudWidth - 48), 12.0f,
+    DrawText(buf, hx + 24, 118, 16, critical ? Color{255, 110, 110, 255} : WHITE);
+    drawBar(static_cast<float>(hx + 24), 140.0f, static_cast<float>(UiLayout::kHudWidth - 48), 12.0f,
             static_cast<float>(hero.hp) / static_cast<float>(hero.maxHp),
             critical ? RED : Color{75, 215, 120, 255}, Color{14, 16, 22, 255}, Color{100, 115, 140, 255});
 
-    DrawText("Intencao atual:", hx + 24, 168, 13, Color{145, 158, 178, 255});
-    drawWrappedText(hero.intent, hx + 24, 185, UiLayout::kHudWidth - 48, 14, Color{240, 232, 185, 255});
+    DrawText("Intencao atual:", hx + 24, 160, 12, Color{145, 158, 178, 255});
+    drawWrappedText(hero.intent, hx + 24, 176, UiLayout::kHudWidth - 48, 14, Color{240, 232, 185, 255});
 
     // Card do Fluxo Temporal & Histórico
-    drawPanel(static_cast<float>(hx + 14), 234.0f, static_cast<float>(UiLayout::kHudWidth - 28), 98.0f,
+    drawPanel(static_cast<float>(hx + 14), 222.0f, static_cast<float>(UiLayout::kHudWidth - 28), 104.0f,
               Color{22, 26, 35, 255}, Color{58, 66, 86, 255});
 
     const char* modeText = "Normal (1x)";
@@ -290,25 +332,24 @@ void drawHud(const Session& session) {
         modeColor = Color{110, 245, 155, 255};
     }
     std::snprintf(buf, sizeof(buf), "Fluxo: %s", modeText);
-    DrawText(buf, hx + 24, 244, 15, modeColor);
+    DrawText(buf, hx + 24, 232, 15, modeColor);
 
     const float histSec = session.history().availableRewindSeconds();
     std::snprintf(buf, sizeof(buf), "Historico: %.1f / 10.0 s", histSec);
-    DrawText(buf, hx + 24, 270, 13, Color{190, 205, 225, 255});
+    DrawText(buf, hx + 24, 256, 13, Color{190, 205, 225, 255});
 
     const float barX = static_cast<float>(hx + 24);
     const float barW = static_cast<float>(UiLayout::kHudWidth - 48);
-    drawBar(barX, 290.0f, barW, 12.0f, histSec / 10.0f,
+    drawBar(barX, 276.0f, barW, 12.0f, histSec / 10.0f,
             session.history().canRewind() ? Color{100, 195, 255, 255} : Color{95, 110, 130, 255},
             Color{14, 16, 22, 255}, Color{95, 115, 140, 255});
-    // Marcador do mínimo de 1.0 s para Rewind
     const float minX = barX + barW * 0.1f;
-    DrawLineEx(Vector2{minX, 288.0f}, Vector2{minX, 304.0f}, 2.0f, YELLOW);
+    DrawLineEx(Vector2{minX, 274.0f}, Vector2{minX, 290.0f}, 2.0f, YELLOW);
     DrawText(session.history().canRewind() ? "Rewind pronto" : "Minimo 1.0s p/ Rewind",
-             hx + 24, 308, 12,
+             hx + 24, 295, 12,
              session.history().canRewind() ? Color{130, 220, 255, 255} : Color{150, 155, 170, 255});
 
-    // Botões interativos
+    // Botões principais
     auto drawBtn = [&](float by, const char* leftLabel, const char* costLabel,
                        bool enabled, Color baseBg, Color activeBorder) {
         const bool hover = isHovered(mouse, UiLayout::kBtnX, by, UiLayout::kBtnW, UiLayout::kBtnH);
@@ -320,11 +361,11 @@ void drawHud(const Session& session) {
         }
         const Color border = enabled ? (hover ? WHITE : activeBorder) : Color{60, 64, 75, 255};
         drawPanel(UiLayout::kBtnX, by, UiLayout::kBtnW, UiLayout::kBtnH, bg, border);
-        DrawText(leftLabel, static_cast<int>(UiLayout::kBtnX) + 12, static_cast<int>(by) + 10, 14,
+        DrawText(leftLabel, static_cast<int>(UiLayout::kBtnX) + 12, static_cast<int>(by) + 9, 14,
                  enabled ? WHITE : Color{125, 130, 145, 255});
         const int cw = MeasureText(costLabel, 13);
         DrawText(costLabel, static_cast<int>(UiLayout::kBtnX + UiLayout::kBtnW) - cw - 12,
-                 static_cast<int>(by) + 10, 13,
+                 static_cast<int>(by) + 9, 13,
                  enabled ? Color{140, 235, 255, 255} : Color{110, 115, 125, 255});
     };
 
@@ -357,17 +398,59 @@ void drawHud(const Session& session) {
             true,
             Color{68, 42, 48, 255}, Color{175, 95, 105, 255});
 
-    // Painel de Status / Feedback com quebra de linha
-    drawPanel(static_cast<float>(hx + 14), 516.0f, static_cast<float>(UiLayout::kHudWidth - 28), 110.0f,
+    // Barra de opções V0.2 ([M] Som, [C] Contraste, [I] Info)
+    auto drawOpt = [&](float ox, const char* label, bool active) {
+        const bool hover = isHovered(mouse, ox, UiLayout::kOptY, UiLayout::kOptW, UiLayout::kOptH);
+        const Color bg = active ? Color{36, 54, 72, 255} : Color{25, 28, 36, 255};
+        const Color border = hover ? WHITE : (active ? Color{100, 180, 230, 255} : Color{65, 70, 85, 255});
+        drawPanel(ox, UiLayout::kOptY, UiLayout::kOptW, UiLayout::kOptH, bg, border);
+        DrawText(label, static_cast<int>(ox) + 8, static_cast<int>(UiLayout::kOptY) + 7, 12, WHITE);
+    };
+
+    const char* volLabel = (settings.volumeLevel == 0) ? "[M] Mudo"
+                         : (settings.volumeLevel == 1 ? "[M] Som 50%" : "[M] Som 100%");
+    drawOpt(UiLayout::kBtnX, volLabel, settings.volumeLevel > 0);
+    drawOpt(UiLayout::kBtnX + UiLayout::kOptW + 6.0f, "[C] Contrast", settings.highContrast);
+    drawOpt(UiLayout::kBtnX + (UiLayout::kOptW + 6.0f) * 2.0f, "[I] Info", settings.showMetrics);
+
+    // Painel de Status / Feedback
+    drawPanel(static_cast<float>(hx + 14), 526.0f, static_cast<float>(UiLayout::kHudWidth - 28), 100.0f,
               Color{20, 22, 30, 255},
               session.lastFeedbackIsError() ? Color{170, 75, 75, 255} : Color{65, 95, 80, 255});
-    DrawText("Registro:", hx + 24, 524, 12, Color{145, 155, 175, 255});
-    drawWrappedText(session.lastFeedback(), hx + 24, 542, UiLayout::kHudWidth - 48, 13,
+    DrawText("Registro:", hx + 24, 534, 12, Color{145, 155, 175, 255});
+    drawWrappedText(session.lastFeedback(), hx + 24, 552, UiLayout::kHudWidth - 48, 13,
                     session.lastFeedbackIsError() ? Color{255, 145, 145, 255} : Color{165, 240, 190, 255});
 }
 
-void drawOverlays(const Session& session, TileCoord hoveredTile, bool hasHoverTile) {
+void drawOverlays(const Session& session,
+                  const PresentationSettings& settings,
+                  TileCoord hoveredTile,
+                  bool hasHoverTile) {
     const int ts = UiLayout::kTileSize;
+
+    // Efeito visual de Rewind (onda ciano breve)
+    if (settings.rewindFlashTimer > 0.0f) {
+        const float t = settings.rewindFlashTimer / 0.45f;
+        const unsigned char alpha = static_cast<unsigned char>(115.0f * t);
+        DrawRectangle(0, 0, UiLayout::kMapWidthPx, UiLayout::kMapHeightPx, Color{80, 220, 255, alpha});
+        const float radius = (1.0f - t) * 520.0f;
+        DrawCircleLines(UiLayout::kMapWidthPx / 2, UiLayout::kMapHeightPx / 2, radius, Color{170, 245, 255, alpha});
+    }
+
+    // Métricas de diagnóstico (V0.2)
+    if (settings.showMetrics) {
+        char mbuf[128];
+        const std::size_t histBytes = session.history().size() * sizeof(WorldState);
+        std::snprintf(mbuf, sizeof(mbuf), "FPS: %d | Tick: %llu | Hist: %zu/%zu (%.1f KB)",
+                      GetFPS(),
+                      static_cast<unsigned long long>(session.world().tick),
+                      session.history().size(),
+                      session.history().capacity(),
+                      static_cast<double>(histBytes) / 1024.0);
+        drawPanel(14.0f, static_cast<float>(UiLayout::kMapHeightPx - 36), 430.0f, 26.0f,
+                  Color{12, 16, 24, 225}, Color{90, 160, 210, 255});
+        DrawText(mbuf, 24, UiLayout::kMapHeightPx - 29, 13, Color{140, 230, 255, 255});
+    }
 
     // Sobreposição de pausa + cursor de poção
     if (session.screen() == ScreenState::Playing && session.timeMode() == TimeMode::Paused) {
@@ -387,7 +470,6 @@ void drawOverlays(const Session& session, TileCoord hoveredTile, bool hasHoverTi
                                            static_cast<float>(ts), static_cast<float>(ts)},
                                  2.0f, border);
 
-            // Tooltip próximo ao cursor
             const int tipW = MeasureText(check.message.c_str(), 13) + 18;
             const int tipX = std::min(px + ts + 6, UiLayout::kMapWidthPx - tipW - 8);
             const int tipY = std::max(48, py - 6);
@@ -460,14 +542,17 @@ void drawOverlays(const Session& session, TileCoord hoveredTile, bool hasHoverTi
 
 } // namespace
 
-void Renderer::draw(const Session& session, TileCoord hoveredTile, bool hasHoverTile) {
+void Renderer::draw(const Session& session,
+                    const PresentationSettings& settings,
+                    TileCoord hoveredTile,
+                    bool hasHoverTile) {
     BeginDrawing();
     ClearBackground(Color{12, 14, 20, 255});
 
-    drawMap(session);
+    drawMap(session, settings);
     drawEntities(session);
-    drawOverlays(session, hoveredTile, hasHoverTile);
-    drawHud(session);
+    drawOverlays(session, settings, hoveredTile, hasHoverTile);
+    drawHud(session, settings);
 
     EndDrawing();
 }

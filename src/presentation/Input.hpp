@@ -16,19 +16,40 @@ struct UiLayout {
     static constexpr int kWindowWidth = kMapWidthPx + kHudWidth;        // 1320
     static constexpr int kWindowHeight = kMapHeightPx;                  // 640
 
-    // Botões do HUD
+    // Botões principais do HUD
     static constexpr float kBtnX = static_cast<float>(kHudX + 16);
     static constexpr float kBtnW = static_cast<float>(kHudWidth - 32);
-    static constexpr float kBtnH = 34.0f;
-    static constexpr float kBtnPauseY = 346.0f;
-    static constexpr float kBtnFastY = 388.0f;
-    static constexpr float kBtnRewindY = 430.0f;
-    static constexpr float kBtnActionY = 472.0f;
+    static constexpr float kBtnH = 32.0f;
+    static constexpr float kBtnPauseY = 338.0f;
+    static constexpr float kBtnFastY = 376.0f;
+    static constexpr float kBtnRewindY = 414.0f;
+    static constexpr float kBtnActionY = 452.0f;
+
+    // Barra de opções V0.2 ([M] Som, [C] Contraste, [I] Info)
+    static constexpr float kOptY = 492.0f;
+    static constexpr float kOptH = 26.0f;
+    static constexpr float kOptW = 84.0f;
+};
+
+struct PresentationSettings {
+    int volumeLevel = 2;      // 0=Mudo, 1=50%, 2=100%
+    bool highContrast = false;
+    bool showMetrics = false;
+    float rewindFlashTimer = 0.0f;
+};
+
+struct InputEvents {
+    bool volumeChanged = false;
+    bool rewindTriggered = false;
+    bool pauseToggled = false;
 };
 
 class Input {
 public:
-    static void process(Session& session, TileCoord& outHoveredTile, bool& outHasHoverTile);
+    static InputEvents process(Session& session,
+                               PresentationSettings& settings,
+                               TileCoord& outHoveredTile,
+                               bool& outHasHoverTile);
 };
 
 } // namespace chronos

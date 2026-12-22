@@ -41,7 +41,11 @@ void Combat::resolveItems(WorldState& world) {
         const bool inRadius = distance(hero.pos, item.pos) <= Config::kPickupRadiusTiles;
         if ((onTile || inRadius) && hero.hp < Config::kHeroUsePotionHpThreshold) {
             item.consumed = true;
+            const int prevHp = hero.hp;
             hero.hp = std::min(hero.maxHp, hero.hp + item.healAmount);
+            hero.lastHealedTick = world.tick;
+            hero.lastHealAmount = hero.hp - prevHp;
+            hero.hasHealed = (hero.lastHealAmount > 0);
             if (hero.targetItemId == item.id) {
                 hero.targetItemId = 0;
             }
@@ -85,6 +89,9 @@ void Combat::resolveAttacks(WorldState& world) {
                     heroTargetToDamage = e.id;
                     heroDamageToDeal = Config::kHeroAttackDamage;
                     hero.attackCooldownTicks = Config::kHeroAttackCooldownTicks;
+                    hero.lastAttackTick = world.tick;
+                    hero.lastAttackTargetPos = e.pos;
+                    hero.hasAttacked = true;
                 }
                 break;
             }
@@ -109,6 +116,8 @@ void Combat::resolveAttacks(WorldState& world) {
         if (e.attackCooldownTicks == 0 && distance(e.pos, hero.pos) <= e.attackRange) {
             pendingHeroDamage += e.damage;
             e.attackCooldownTicks = e.attackIntervalTicks;
+            e.lastAttackTick = world.tick;
+            e.hasAttacked = true;
         }
     }
 
@@ -117,6 +126,9 @@ void Combat::resolveAttacks(WorldState& world) {
         for (Enemy& e : world.enemies) {
             if (e.id == heroTargetToDamage && e.alive) {
                 e.hp = std::max(0, e.hp - heroDamageToDeal);
+                e.lastDamagedTick = world.tick;
+                e.lastDamageTaken = heroDamageToDeal;
+                e.hasTakenDamage = true;
                 if (e.hp == 0) {
                     e.alive = false;
                     if (e.type == EnemyType::Guardian) {
@@ -130,6 +142,9 @@ void Combat::resolveAttacks(WorldState& world) {
 
     if (pendingHeroDamage > 0) {
         hero.hp = std::max(0, hero.hp - pendingHeroDamage);
+        hero.lastDamagedTick = world.tick;
+        hero.lastDamageTaken = pendingHeroDamage;
+        hero.hasTakenDamage = true;
         if (hero.hp == 0) {
             hero.state = HeroState::Dead;
             world.heroDead = true;

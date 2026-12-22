@@ -10,6 +10,9 @@ Chronos é um RPG 2D top-down no qual o jogador é o guardião do tempo, não o 
 - `R`: rewind de até 10 s (`-3` cristais; exige ao menos 1 s de histórico)
 - `Clique esquerdo`: colocar poção temporal em tile válido durante a pausa (`-2` cristais; máx. 1 ativa) ou acionar botões do HUD
 - `N`: iniciar nova expedição explícita
+- `M`: alternar volume (`100%` / `50%` / `Mudo`)
+- `C`: alternar modo de alto contraste
+- `I`: mostrar/ocultar métricas de diagnóstico (`FPS`, `Tick`, memória do histórico)
 
 ## Build e testes
 
