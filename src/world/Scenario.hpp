@@ -3,6 +3,8 @@
 #include "core/WorldState.hpp"
 #include "world/TileMap.hpp"
 
+#include <string>
+
 namespace chronos {
 
 struct ScenarioData {
@@ -12,6 +14,10 @@ struct ScenarioData {
 
 class Scenario {
 public:
+    static constexpr int kLayoutCount = 3;
+
+    static std::string layoutName(int layoutIndex);
+    static ScenarioData createExpedition(int layoutIndex);
     static ScenarioData createDefaultExpedition();
     static ScenarioData createRescueFixture();
 };

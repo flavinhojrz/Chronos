@@ -16,7 +16,7 @@ namespace {
 // 'H' = Sanctuary (cura)
 // 'T' = TrapFloor (armadilha pulsante)
 // 'G' = BossGoal (Câmara do Guardião)
-const std::vector<std::string> kDefaultLayout = {
+const std::vector<std::string> kLayout1 = {
     "################################",
     "#......#..........#............#",
     "#.HHHH.#..........#............#",
@@ -36,6 +36,54 @@ const std::vector<std::string> kDefaultLayout = {
     "#.................#............#",
     "#......#..........#............#",
     "#......#.......................#",
+    "################################"
+};
+
+// Layout 2: Corredor das Lâminas (estreito, 3 armadilhas e Vigia Sombrio)
+const std::vector<std::string> kLayout2 = {
+    "################################",
+    "#......#.......................#",
+    "#.HHHH.#..####....####....###..#",
+    "#.HSSH....#..........#.........#",
+    "#.HHHH.#..#..######..#....##...#",
+    "#......#..#..........#.........#",
+    "####.###..####.T..####...####..#",
+    "#..............#...............#",
+    "#......######..#..#######......#",
+    "#...........T..........T.......#",
+    "#......######..#..#######...G..#",
+    "#..............#...............#",
+    "####.###..####....####...####..#",
+    "#......#.......................#",
+    "#......#..####....####....###..#",
+    "#......#.......................#",
+    "#......#########################",
+    "#..............................#",
+    "#..............................#",
+    "################################"
+};
+
+// Layout 3: Câmara Dupla (duas rotas paralelas e 2 Vigias Sombrios)
+const std::vector<std::string> kLayout3 = {
+    "################################",
+    "#......#.......................#",
+    "#.HHHH.#....###.......###......#",
+    "#.HSSH.#.......................#",
+    "#.HHHH.......T...........#.....#",
+    "#......#....###.......###......#",
+    "#..#####.................#.....#",
+    "#..........#####...#####.......#",
+    "#..........#...........#.......#",
+    "#..........#...........#....G..#",
+    "#..........#...........#.......#",
+    "#..........#####...#####.......#",
+    "#..#####.................#.....#",
+    "#......#....###.......###......#",
+    "#............T...........#.....#",
+    "#......#....###.......###......#",
+    "#......#.......................#",
+    "#......#.......................#",
+    "#..............................#",
     "################################"
 };
 
@@ -94,6 +142,25 @@ Enemy makeSentinel(EntityId id, TileCoord tile) {
     return e;
 }
 
+Enemy makeShadowWatcher(EntityId id, TileCoord tile) {
+    Enemy e;
+    e.id = id;
+    e.type = EnemyType::ShadowWatcher;
+    e.pos = tileCenter(tile);
+    e.homePos = e.pos;
+    e.hp = Config::kShadowWatcherMaxHp;
+    e.maxHp = Config::kShadowWatcherMaxHp;
+    e.damage = Config::kShadowWatcherAttackDamage;
+    e.attackIntervalTicks = Config::kShadowWatcherAttackCooldownTicks;
+    e.attackCooldownTicks = 0;
+    e.attackRange = Config::kShadowWatcherAttackRangeTiles;
+    e.aggroRange = Config::kShadowWatcherAggroRangeTiles;
+    e.leashRange = Config::kShadowWatcherLeashRangeTiles;
+    e.speed = Config::kShadowWatcherSpeedTilesPerSec;
+    e.alive = true;
+    return e;
+}
+
 Enemy makeGuardian(EntityId id, TileCoord tile) {
     Enemy e;
     e.id = id;
@@ -115,9 +182,32 @@ Enemy makeGuardian(EntityId id, TileCoord tile) {
 
 } // namespace
 
+std::string Scenario::layoutName(int layoutIndex) {
+    switch (layoutIndex) {
+    case 1:
+        return "Corredor das Laminas";
+    case 2:
+        return "Camara Dupla";
+    case 0:
+    default:
+        return "Santuario das Cinzas";
+    }
+}
+
 ScenarioData Scenario::createDefaultExpedition() {
+    return createExpedition(0);
+}
+
+ScenarioData Scenario::createExpedition(int layoutIndex) {
+    const int idx = (layoutIndex >= 0 && layoutIndex < kLayoutCount) ? layoutIndex : 0;
     ScenarioData data;
-    data.map = buildMapFromStrings(kDefaultLayout);
+    if (idx == 1) {
+        data.map = buildMapFromStrings(kLayout2);
+    } else if (idx == 2) {
+        data.map = buildMapFromStrings(kLayout3);
+    } else {
+        data.map = buildMapFromStrings(kLayout1);
+    }
 
     WorldState& ws = data.initialWorld;
     ws.tick = 0;
@@ -131,13 +221,23 @@ ScenarioData Scenario::createDefaultExpedition() {
     ws.hero.goalTile = data.map.bossGoalTile();
     ws.hero.lastProgressPos = ws.hero.pos;
     ws.hero.intent = "Explorando rumo à Câmara";
+    pushWorldEvent(ws, "Expedicao iniciada: " + layoutName(idx));
 
-    // Sentinelas no Caminho e Ruínas
-    ws.enemies.push_back(makeSentinel(ws.nextEntityId++, TileCoord{11, 9}));
-    ws.enemies.push_back(makeSentinel(ws.nextEntityId++, TileCoord{21, 9}));
-
-    // Chefe Guardião na Câmara
-    ws.enemies.push_back(makeGuardian(ws.nextEntityId++, TileCoord{27, 10}));
+    if (idx == 1) {
+        ws.enemies.push_back(makeShadowWatcher(ws.nextEntityId++, TileCoord{14, 9}));
+        ws.enemies.push_back(makeSentinel(ws.nextEntityId++, TileCoord{22, 9}));
+        ws.enemies.push_back(makeGuardian(ws.nextEntityId++, TileCoord{27, 10}));
+    } else if (idx == 2) {
+        ws.enemies.push_back(makeShadowWatcher(ws.nextEntityId++, TileCoord{15, 5}));
+        ws.enemies.push_back(makeShadowWatcher(ws.nextEntityId++, TileCoord{15, 14}));
+        ws.enemies.push_back(makeSentinel(ws.nextEntityId++, TileCoord{22, 9}));
+        ws.enemies.push_back(makeGuardian(ws.nextEntityId++, TileCoord{27, 9}));
+    } else {
+        // Layout padrão (inalterado para preservar equilíbrio e testes MVP)
+        ws.enemies.push_back(makeSentinel(ws.nextEntityId++, TileCoord{11, 9}));
+        ws.enemies.push_back(makeSentinel(ws.nextEntityId++, TileCoord{21, 9}));
+        ws.enemies.push_back(makeGuardian(ws.nextEntityId++, TileCoord{27, 10}));
+    }
 
     // Armadilhas nas Ruínas (tiles marcados com 'T')
     for (int y = 0; y < data.map.height(); ++y) {
@@ -159,7 +259,7 @@ ScenarioData Scenario::createDefaultExpedition() {
     potion.id = ws.nextEntityId++;
     potion.type = ItemType::Potion;
     potion.origin = ItemOrigin::Native;
-    potion.tile = TileCoord{10, 4};
+    potion.tile = (idx == 1) ? TileCoord{12, 3} : TileCoord{10, 4};
     potion.pos = tileCenter(potion.tile);
     potion.healAmount = Config::kPotionHealAmount;
     potion.consumed = false;

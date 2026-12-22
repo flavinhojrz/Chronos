@@ -173,7 +173,15 @@ void drawEntities(const Session& session) {
         }
         const int cx = UiLayout::kMapOffsetX + static_cast<int>(item.pos.x * ts);
         const int cy = UiLayout::kMapOffsetY + static_cast<int>(item.pos.y * ts);
-        drawPotionSprite(cx, cy, item.origin == ItemOrigin::Temporal);
+        if (item.type == ItemType::StasisSeal) {
+            const float pulse = 10.0f + 2.0f * std::sin(timeSec * 4.0f);
+            DrawCircle(cx, cy, 11.0f, Color{130, 95, 255, 85});
+            DrawCircleLines(cx, cy, pulse, Color{170, 140, 255, 240});
+            DrawPoly(Vector2{static_cast<float>(cx), static_cast<float>(cy)}, 4, 7.0f, 0.0f,
+                     Color{180, 130, 255, 255});
+        } else {
+            drawPotionSprite(cx, cy, item.origin == ItemOrigin::Temporal);
+        }
     }
 
     // Inimigos
@@ -206,6 +214,16 @@ void drawEntities(const Session& session) {
             drawBar(static_cast<float>(cx - 18), static_cast<float>(cy - 24), 36.0f, 5.0f,
                     static_cast<float>(e.hp) / static_cast<float>(e.maxHp),
                     Color{235, 65, 85, 255}, Color{25, 25, 32, 220}, Color{220, 180, 90, 200});
+        } else if (e.type == EnemyType::ShadowWatcher) {
+            DrawCircle(cx, cy + 2, 10.0f, Color{0, 0, 0, 85});
+            DrawPoly(Vector2{static_cast<float>(cx), static_cast<float>(cy)}, 3, 11.0f, 0.0f,
+                     hitFlash ? WHITE : Color{115, 55, 175, 255});
+            DrawCircle(cx, cy, 3.5f, Color{220, 150, 255, 255});
+            DrawPolyLines(Vector2{static_cast<float>(cx), static_cast<float>(cy)}, 3, 11.5f, 0.0f,
+                          Color{200, 150, 255, 255});
+            drawBar(static_cast<float>(cx - 12), static_cast<float>(cy - 17), 24.0f, 4.0f,
+                    static_cast<float>(e.hp) / static_cast<float>(e.maxHp),
+                    Color{180, 110, 255, 255}, Color{25, 25, 32, 220}, Color{170, 140, 210, 180});
         } else {
             DrawRectangle(cx - 9, cy - 7, 18, 18, Color{0, 0, 0, 80});
             DrawRectangleRounded(Rectangle{static_cast<float>(cx - 9), static_cast<float>(cy - 9), 18.0f, 18.0f},
@@ -216,6 +234,11 @@ void drawEntities(const Session& session) {
             drawBar(static_cast<float>(cx - 12), static_cast<float>(cy - 17), 24.0f, 4.0f,
                     static_cast<float>(e.hp) / static_cast<float>(e.maxHp),
                     ORANGE, Color{25, 25, 32, 220}, Color{180, 150, 130, 180});
+        }
+
+        if (e.stunnedTicks > 0) {
+            DrawCircleLines(cx, cy, 15.0f, Color{150, 190, 255, 235});
+            DrawText("ESTASE", cx - 20, cy + 14, 10, Color{170, 215, 255, 255});
         }
 
         // Número flutuante de dano recebido pelo inimigo
@@ -290,7 +313,7 @@ void drawHud(const Session& session, const PresentationSettings& settings) {
 
     // Cabeçalho
     DrawText("CHRONOS", hx + 16, 12, 24, Color{110, 225, 255, 255});
-    DrawText("Ecos do Tempo V0.2", hx + 16, 38, 12, Color{155, 168, 188, 255});
+    DrawText("Ecos do Tempo V0.3", hx + 16, 38, 12, Color{155, 168, 188, 255});
 
     std::snprintf(buf, sizeof(buf), "Ciclo %d/%d", session.currentLoop(), Config::kMaxLoops);
     drawPanel(static_cast<float>(hx + 188), 14.0f, 92.0f, 28.0f,
@@ -413,13 +436,25 @@ void drawHud(const Session& session, const PresentationSettings& settings) {
     drawOpt(UiLayout::kBtnX + UiLayout::kOptW + 6.0f, "[C] Contrast", settings.highContrast);
     drawOpt(UiLayout::kBtnX + (UiLayout::kOptW + 6.0f) * 2.0f, "[I] Info", settings.showMetrics);
 
-    // Painel de Status / Feedback
+    // Painel de Status / Diário de eventos
     drawPanel(static_cast<float>(hx + 14), 526.0f, static_cast<float>(UiLayout::kHudWidth - 28), 100.0f,
               Color{20, 22, 30, 255},
               session.lastFeedbackIsError() ? Color{170, 75, 75, 255} : Color{65, 95, 80, 255});
-    DrawText("Registro:", hx + 24, 534, 12, Color{145, 155, 175, 255});
-    drawWrappedText(session.lastFeedback(), hx + 24, 552, UiLayout::kHudWidth - 48, 13,
-                    session.lastFeedbackIsError() ? Color{255, 145, 145, 255} : Color{165, 240, 190, 255});
+    if (session.lastFeedbackIsError()) {
+        DrawText("Aviso:", hx + 24, 534, 12, Color{255, 165, 165, 255});
+        drawWrappedText(session.lastFeedback(), hx + 24, 552, UiLayout::kHudWidth - 48, 13,
+                        Color{255, 145, 145, 255});
+    } else {
+        DrawText("Diario da Expedicao:", hx + 24, 534, 12, Color{145, 175, 200, 255});
+        const auto& log = session.world().eventLog;
+        const std::size_t startIdx = log.size() > 3 ? log.size() - 3 : 0;
+        int ly = 552;
+        for (std::size_t i = startIdx; i < log.size(); ++i) {
+            DrawText(("- " + log[i]).c_str(), hx + 24, ly, 12,
+                     (i + 1 == log.size()) ? Color{180, 245, 205, 255} : Color{165, 175, 190, 255});
+            ly += 18;
+        }
+    }
 }
 
 void drawOverlays(const Session& session,
@@ -452,15 +487,17 @@ void drawOverlays(const Session& session,
         DrawText(mbuf, 24, UiLayout::kMapHeightPx - 29, 13, Color{140, 230, 255, 255});
     }
 
-    // Sobreposição de pausa + cursor de poção
+    // Sobreposição de pausa + cursor de objeto temporal
     if (session.screen() == ScreenState::Playing && session.timeMode() == TimeMode::Paused) {
         DrawRectangle(0, 0, UiLayout::kMapWidthPx, UiLayout::kMapHeightPx, Color{18, 28, 52, 50});
-        drawPanel(14.0f, 10.0f, 595.0f, 32.0f, Color{16, 20, 30, 225}, YELLOW);
-        DrawText("PAUSADO - Clique em um tile livre para Pocao Temporal (-2 cristais)",
-                 26, 18, 15, YELLOW);
+        drawPanel(14.0f, 10.0f, 700.0f, 32.0f, Color{16, 20, 30, 225}, YELLOW);
+        const char* toolBanner = (settings.selectedTool == ItemType::StasisSeal)
+                                     ? "PAUSADO [Tab: Selo Estase] - Clique no mapa para paralisar inimigos (-2 cr)"
+                                     : "PAUSADO [Tab: Pocao +30HP] - Clique no mapa para colocar Pocao Temporal (-2 cr)";
+        DrawText(toolBanner, 26, 18, 14, YELLOW);
 
         if (hasHoverTile) {
-            const CommandResult check = session.canPlacePotionAt(hoveredTile);
+            const CommandResult check = session.canPlaceItemAt(hoveredTile, settings.selectedTool);
             const int px = hoveredTile.x * ts;
             const int py = hoveredTile.y * ts;
             const Color hl = check.success ? Color{70, 240, 140, 110} : Color{240, 65, 65, 110};
@@ -469,6 +506,11 @@ void drawOverlays(const Session& session,
             DrawRectangleLinesEx(Rectangle{static_cast<float>(px), static_cast<float>(py),
                                            static_cast<float>(ts), static_cast<float>(ts)},
                                  2.0f, border);
+            if (check.success && settings.selectedTool == ItemType::StasisSeal) {
+                DrawCircleLines(px + ts / 2, py + ts / 2,
+                                Config::kStasisEffectRadiusTiles * static_cast<float>(ts),
+                                Color{160, 140, 255, 180});
+            }
 
             const int tipW = MeasureText(check.message.c_str(), 13) + 18;
             const int tipX = std::min(px + ts + 6, UiLayout::kMapWidthPx - tipW - 8);
@@ -522,8 +564,12 @@ void drawOverlays(const Session& session,
     };
 
     if (session.screen() == ScreenState::Title) {
+        char titleSub[256];
+        std::snprintf(titleSub, sizeof(titleSub),
+                      "Voce controla o tempo, nao o heroi.\nMapa [< / >]: %d/3 - %s\n\nPressione [Enter] para iniciar a expedicao.",
+                      session.selectedLayout() + 1, session.selectedLayoutName().c_str());
         drawCenterModal("CHRONOS - Ecos do Tempo",
-                        "Voce controla o tempo, nao o heroi.\nObserve, pause, retroceda e guie o destino com cristais.\n\nPressione [Enter] para iniciar a expedicao.",
+                        titleSub,
                         Color{110, 230, 255, 255}, true);
     } else if (session.screen() == ScreenState::DeathDecision) {
         drawCenterModal("O HEROI CAIU!",

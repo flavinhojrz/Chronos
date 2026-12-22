@@ -6,6 +6,7 @@ namespace chronos {
 
 enum class EnemyType {
     Sentinel,
+    ShadowWatcher,
     Guardian
 };
 
@@ -25,6 +26,7 @@ struct Enemy {
     float speed = 1.8f;
     bool alive = true;
     bool aggroed = false;
+    int stunnedTicks = 0;
 
     // Telemetria visual reversível (V0.2)
     Tick lastAttackTick = 0;

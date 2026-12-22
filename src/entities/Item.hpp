@@ -6,7 +6,8 @@
 namespace chronos {
 
 enum class ItemType {
-    Potion
+    Potion,
+    StasisSeal
 };
 
 enum class ItemOrigin {

@@ -54,6 +54,10 @@ void updateEnemies(WorldState& world, const TileMap& map) {
         if (e.attackCooldownTicks > 0) {
             e.attackCooldownTicks--;
         }
+        if (e.stunnedTicks > 0) {
+            e.stunnedTicks--;
+            continue;
+        }
 
         if (!heroAlive) {
             e.aggroed = false;

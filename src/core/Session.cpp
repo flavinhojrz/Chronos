@@ -28,6 +28,16 @@ void Session::loadScenario(ScenarioData scenario) {
     lastFeedbackIsError_ = false;
 }
 
+void Session::selectLayout(int layoutIndex) {
+    const int clamped = (layoutIndex % Scenario::kLayoutCount + Scenario::kLayoutCount) % Scenario::kLayoutCount;
+    selectedLayout_ = clamped;
+    loadScenario(Scenario::createExpedition(selectedLayout_));
+}
+
+std::string Session::selectedLayoutName() const {
+    return Scenario::layoutName(selectedLayout_);
+}
+
 CommandResult Session::fail(const std::string& msg) {
     lastFeedback_ = msg;
     lastFeedbackIsError_ = true;
@@ -122,6 +132,7 @@ CommandResult Session::rewind() {
 
     crystals_ -= Config::kCostRewind;
     world_ = *targetSnap;
+    pushWorldEvent(world_, "Rewind para tick " + std::to_string(targetTick));
     history_.truncateAfter(targetTick);
     accumulatorSeconds_ = 0.0;
     screen_ = ScreenState::Playing;
@@ -130,17 +141,26 @@ CommandResult Session::rewind() {
 }
 
 CommandResult Session::canPlacePotionAt(TileCoord tile) const {
+    return canPlaceItemAt(tile, ItemType::Potion);
+}
+
+CommandResult Session::placePotion(TileCoord tile) {
+    return placeItem(tile, ItemType::Potion);
+}
+
+CommandResult Session::canPlaceItemAt(TileCoord tile, ItemType type) const {
     if (screen_ != ScreenState::Playing) {
         return CommandResult{false, "Disponível apenas durante a partida."};
     }
     if (timeMode_ != TimeMode::Paused) {
-        return CommandResult{false, "Só é possível colocar poção durante a pausa."};
+        return CommandResult{false, "Só é possível colocar objeto durante a pausa."};
     }
-    if (crystals_ < Config::kCostPlacePotion) {
+    const int cost = (type == ItemType::StasisSeal) ? Config::kCostPlaceStasisSeal : Config::kCostPlacePotion;
+    if (crystals_ < cost) {
         return CommandResult{false, "Cristais insuficientes (custo: 2)."};
     }
     if (hasActiveTemporalPotion()) {
-        return CommandResult{false, "Já existe uma poção temporal ativa."};
+        return CommandResult{false, "Já existe um objeto temporal ativo."};
     }
     if (!map_.inBounds(tile) || !map_.isWalkable(tile)) {
         return CommandResult{false, "Tile inválido ou bloqueado."};
@@ -170,28 +190,36 @@ CommandResult Session::canPlacePotionAt(TileCoord tile) const {
     if (!Navigation::hasPath(map_, heroTile, tile)) {
         return CommandResult{false, "Tile inacessível para o herói."};
     }
-    return CommandResult{true, "Tile válido para poção temporal (-2 cristais)."};
+    return CommandResult{true, (type == ItemType::StasisSeal)
+                                   ? "Tile válido para Selo de Estase (-2 cristais)."
+                                   : "Tile válido para poção temporal (-2 cristais)."};
 }
 
-CommandResult Session::placePotion(TileCoord tile) {
-    const CommandResult check = canPlacePotionAt(tile);
+CommandResult Session::placeItem(TileCoord tile, ItemType type) {
+    const CommandResult check = canPlaceItemAt(tile, type);
     if (!check.success) {
         return fail(check.message);
     }
 
-    crystals_ -= Config::kCostPlacePotion;
-    Item potion;
-    potion.id = world_.nextEntityId++;
-    potion.type = ItemType::Potion;
-    potion.origin = ItemOrigin::Temporal;
-    potion.tile = tile;
-    potion.pos = tileCenter(tile);
-    potion.healAmount = Config::kPotionHealAmount;
-    potion.consumed = false;
-    world_.items.push_back(potion);
+    const int cost = (type == ItemType::StasisSeal) ? Config::kCostPlaceStasisSeal : Config::kCostPlacePotion;
+    crystals_ -= cost;
+    Item item;
+    item.id = world_.nextEntityId++;
+    item.type = type;
+    item.origin = ItemOrigin::Temporal;
+    item.tile = tile;
+    item.pos = tileCenter(tile);
+    item.healAmount = (type == ItemType::Potion) ? Config::kPotionHealAmount : 0;
+    item.consumed = false;
+    world_.items.push_back(item);
 
+    pushWorldEvent(world_, (type == ItemType::StasisSeal)
+                               ? "Selo de Estase colocado"
+                               : "Pocao Temporal colocada");
     history_.replaceCurrent(world_);
-    return succeed("Poção temporal colocada (-2 cristais).");
+    return succeed((type == ItemType::StasisSeal)
+                       ? "Selo de Estase colocado (-2 cristais)."
+                       : "Poção temporal colocada (-2 cristais).");
 }
 
 CommandResult Session::acceptDeath() {

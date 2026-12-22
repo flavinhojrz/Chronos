@@ -36,6 +36,9 @@ public:
     explicit Session(ScenarioData scenario);
 
     void loadScenario(ScenarioData scenario);
+    void selectLayout(int layoutIndex);
+    int selectedLayout() const { return selectedLayout_; }
+    std::string selectedLayoutName() const;
 
     CommandResult startExpedition();
     CommandResult togglePause();
@@ -43,6 +46,8 @@ public:
     CommandResult rewind();
     CommandResult canPlacePotionAt(TileCoord tile) const;
     CommandResult placePotion(TileCoord tile);
+    CommandResult canPlaceItemAt(TileCoord tile, ItemType type) const;
+    CommandResult placeItem(TileCoord tile, ItemType type);
     CommandResult acceptDeath();
     CommandResult startNewRun();
 
@@ -72,6 +77,7 @@ private:
 
     ScreenState screen_ = ScreenState::Title;
     TimeMode timeMode_ = TimeMode::Normal;
+    int selectedLayout_ = 0;
     int crystals_ = Config::kInitialCrystals;
     int currentLoop_ = 1;
     double accumulatorSeconds_ = 0.0;

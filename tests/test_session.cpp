@@ -2,6 +2,7 @@
 
 #include "core/Config.hpp"
 #include "core/Session.hpp"
+#include "systems/Navigation.hpp"
 #include "world/Scenario.hpp"
 
 #include <iostream>
@@ -254,6 +255,79 @@ void QA_DefaultExpeditionCompletesWithoutSoftlock() {
               << " heroHp=" << s.world().hero.hp << "\n";
 }
 
+void V03_ThreeLayoutsAreNavigableAndCompleteWithoutSoftlock() {
+    for (int layout = 0; layout < Scenario::kLayoutCount; ++layout) {
+        Session s(Scenario::createExpedition(layout));
+        CHRONOS_ASSERT(Navigation::hasPath(s.map(), s.map().spawnTile(), s.map().bossGoalTile()));
+        s.startExpedition();
+        for (int i = 0; i < 6000 && s.screen() == ScreenState::Playing; ++i) {
+            s.stepTicks(1);
+        }
+        CHRONOS_ASSERT(s.screen() == ScreenState::Victory || s.screen() == ScreenState::DeathDecision);
+    }
+}
+
+void V03_StasisSealStunsEnemiesAndRewindsCleanly() {
+    TileMap map(12, 5);
+    for (int y = 0; y < 5; ++y) {
+        for (int x = 0; x < 12; ++x) {
+            map.set(x, y, (x == 0 || y == 0 || x == 11 || y == 4) ? TileType::Wall : TileType::Floor);
+        }
+    }
+    map.setSpawnTile(TileCoord{1, 2});
+    map.setSanctuaryTile(TileCoord{1, 2});
+    map.setBossGoalTile(TileCoord{10, 2});
+
+    ScenarioData data;
+    data.map = map;
+    data.initialWorld.hero.id = 1;
+    data.initialWorld.hero.pos = tileCenter(TileCoord{2, 2});
+    data.initialWorld.hero.hp = 100;
+
+    Enemy watcher;
+    watcher.id = 10;
+    watcher.type = EnemyType::ShadowWatcher;
+    watcher.pos = tileCenter(TileCoord{9, 2});
+    watcher.homePos = watcher.pos;
+    watcher.hp = Config::kShadowWatcherMaxHp;
+    watcher.maxHp = Config::kShadowWatcherMaxHp;
+    watcher.damage = Config::kShadowWatcherAttackDamage;
+    watcher.attackIntervalTicks = Config::kShadowWatcherAttackCooldownTicks;
+    watcher.attackRange = Config::kShadowWatcherAttackRangeTiles;
+    watcher.aggroRange = Config::kShadowWatcherAggroRangeTiles;
+    watcher.leashRange = Config::kShadowWatcherLeashRangeTiles;
+    watcher.speed = Config::kShadowWatcherSpeedTilesPerSec;
+    data.initialWorld.enemies.push_back(watcher);
+
+    Session s(data);
+    s.startExpedition();
+    s.stepTicks(35); // > 1s histórico para permitir rewind depois
+    const std::size_t logSizeBefore = s.world().eventLog.size();
+
+    CHRONOS_ASSERT(s.togglePause().success);
+    CHRONOS_ASSERT(s.placeItem(TileCoord{7, 2}, ItemType::StasisSeal).success);
+    CHRONOS_ASSERT(s.world().eventLog.size() > logSizeBefore);
+    CHRONOS_ASSERT(s.togglePause().success);
+
+    // Avança até o Vigia entrar no raio do selo e ser paralisado
+    bool stunned = false;
+    for (int i = 0; i < 40; ++i) {
+        s.stepTicks(1);
+        if (s.world().enemies[0].stunnedTicks > 0) {
+            stunned = true;
+            break;
+        }
+    }
+    CHRONOS_ASSERT(stunned);
+
+    // Rewind volta para tick 0 e remove selo, atordoamento e eventos futuros (mantendo apenas o registro do rewind)
+    CHRONOS_ASSERT(s.rewind().success);
+    CHRONOS_ASSERT(s.world().enemies[0].stunnedTicks == 0);
+    CHRONOS_ASSERT(s.world().items.empty());
+    CHRONOS_ASSERT(s.world().eventLog.size() == 1);
+    CHRONOS_ASSERT(s.world().eventLog.back() == "Rewind para tick 0");
+}
+
 } // namespace
 
 int main() {
@@ -271,6 +345,8 @@ int main() {
         RUN_TEST(L06_VictoryAndSimultaneousDeathPrecedence);
         RUN_TEST(M02_RescueFixtureSavedByRewindAndPotion);
         RUN_TEST(QA_DefaultExpeditionCompletesWithoutSoftlock);
+        RUN_TEST(V03_ThreeLayoutsAreNavigableAndCompleteWithoutSoftlock);
+        RUN_TEST(V03_StasisSealStunsEnemiesAndRewindsCleanly);
     } catch (const std::exception& ex) {
         std::cerr << "[FAIL] " << ex.what() << "\n";
         return 1;

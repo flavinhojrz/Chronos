@@ -1,8 +1,8 @@
 # STATUS — Fonte de continuidade do agente
 Última atualização: 22/12/2026
-Estado: V0.2 (polimento) iniciada e compilada (Debug e Release); 100% dos testes automatizados aprovados (`ctest`: 3/3 suítes, 38/38 casos). MVP 0.1 enviado ao GitHub (`origin/main` em `46255a3`).
-Marco atual: V0.2 — Polimento do protótipo
-Próxima tarefa: testar `./build/chronos` com áudio, animações e alto contraste e ajustar balanceamento conforme feedback humano.
+Estado: V0.3 (identidade roguelike — 3 layouts, Vigia Sombrio, Selo de Estase e Diário de Eventos) implementada e compilada em Debug e Release; 100% dos testes aprovados (`ctest`: 3/3 suítes, 40/40 casos). V0.2 enviada ao GitHub (`6e7cc12`).
+Marco atual: V0.3 — Identidade roguelike
+Próxima tarefa: testar `./build/chronos` nos 3 mapas e com o Selo de Estase, ou avançar para persistência local de desbloqueios / V0.4.
 Commit atual do jogo: 8cdad4e (atualizando STATUS.md/.gitignore neste checkpoint).
 Ambiente de desenvolvimento inspecionado:
 - OS: Linux (WSL2, `DISPLAY=:0`, `WAYLAND_DISPLAY=wayland-0`)
@@ -66,6 +66,7 @@ Nenhum bloqueio técnico aberto.
 - 22/12/2026: núcleo completo, CMake/Makefile, camada Raylib e 38 testes automatizados aprovados (Debug + ASan/UBSan).
 - 22/12/2026: `cmake 4.2.3` e `libraylib6-dev 6.2.0` instalados; `./build/chronos` compilado; UI polida (`8cdad4e`); build `Release` (`./build-release/chronos`) verificado.
 - 22/12/2026: MVP 0.1 enviado ao GitHub (`46255a3`). Iniciada V0.2 com eventos visuais reversíveis de combate/cura, onda de rewind, áudio procedural (`Audio.cpp`), alto contraste (`[C]`), controle de volume (`[M]`) e métricas (`[I]`).
+- 22/12/2026: V0.2 enviada ao GitHub (`6e7cc12`). Implementada V0.3 com 3 layouts determinísticos (`Santuario das Cinzas`, `Corredor das Laminas`, `Camara Dupla`), inimigo `Vigia Sombrio`, objeto temporal `Selo de Estase`, `eventLog` reversível e 40/40 testes aprovados em Debug e Release.
 
 ## Handoff para próxima sessão
 - Último marco concluído: M8 (MVP 0.1 completo e verificado em Debug, Release e Headless).

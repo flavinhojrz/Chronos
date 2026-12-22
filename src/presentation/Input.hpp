@@ -36,6 +36,7 @@ struct PresentationSettings {
     bool highContrast = false;
     bool showMetrics = false;
     float rewindFlashTimer = 0.0f;
+    ItemType selectedTool = ItemType::Potion;
 };
 
 struct InputEvents {

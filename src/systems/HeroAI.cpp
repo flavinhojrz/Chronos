@@ -211,7 +211,9 @@ void HeroAI::update(WorldState& world, const TileMap& map) {
             setPathTo(hero, map, enemyTile, false);
             hero.intent = (targetEnemy->type == EnemyType::Guardian)
                               ? "Combatendo o Guardião"
-                              : "Combatendo Sentinela";
+                              : (targetEnemy->type == EnemyType::ShadowWatcher
+                                     ? "Combatendo Vigia Sombrio"
+                                     : "Combatendo Sentinela");
             return;
         }
     }
@@ -223,7 +225,9 @@ void HeroAI::update(WorldState& world, const TileMap& map) {
         hero.path.clear();
         hero.intent = (nearbyEnemy->type == EnemyType::Guardian)
                           ? "Combatendo o Guardião"
-                          : "Combatendo Sentinela";
+                          : (nearbyEnemy->type == EnemyType::ShadowWatcher
+                                 ? "Combatendo Vigia Sombrio"
+                                 : "Combatendo Sentinela");
         return;
     }
 

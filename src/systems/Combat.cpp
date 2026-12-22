@@ -37,17 +37,41 @@ void Combat::resolveItems(WorldState& world) {
         if (item.consumed) {
             continue;
         }
-        const bool onTile = (heroTile == item.tile);
-        const bool inRadius = distance(hero.pos, item.pos) <= Config::kPickupRadiusTiles;
-        if ((onTile || inRadius) && hero.hp < Config::kHeroUsePotionHpThreshold) {
-            item.consumed = true;
-            const int prevHp = hero.hp;
-            hero.hp = std::min(hero.maxHp, hero.hp + item.healAmount);
-            hero.lastHealedTick = world.tick;
-            hero.lastHealAmount = hero.hp - prevHp;
-            hero.hasHealed = (hero.lastHealAmount > 0);
-            if (hero.targetItemId == item.id) {
-                hero.targetItemId = 0;
+        if (item.type == ItemType::Potion) {
+            const bool onTile = (heroTile == item.tile);
+            const bool inRadius = distance(hero.pos, item.pos) <= Config::kPickupRadiusTiles;
+            if ((onTile || inRadius) && hero.hp < Config::kHeroUsePotionHpThreshold) {
+                item.consumed = true;
+                const int prevHp = hero.hp;
+                hero.hp = std::min(hero.maxHp, hero.hp + item.healAmount);
+                hero.lastHealedTick = world.tick;
+                hero.lastHealAmount = hero.hp - prevHp;
+                hero.hasHealed = (hero.lastHealAmount > 0);
+                if (hero.lastHealAmount > 0) {
+                    pushWorldEvent(world, "Heroi usou pocao (+" + std::to_string(hero.lastHealAmount) + " HP)");
+                }
+                if (hero.targetItemId == item.id) {
+                    hero.targetItemId = 0;
+                }
+            }
+        } else if (item.type == ItemType::StasisSeal) {
+            bool triggered = false;
+            for (const Enemy& e : world.enemies) {
+                if (e.alive && distance(e.pos, item.pos) <= Config::kStasisTriggerRadiusTiles) {
+                    triggered = true;
+                    break;
+                }
+            }
+            if (triggered) {
+                item.consumed = true;
+                int stunnedCount = 0;
+                for (Enemy& e : world.enemies) {
+                    if (e.alive && distance(e.pos, item.pos) <= Config::kStasisEffectRadiusTiles) {
+                        e.stunnedTicks = Config::kStasisDurationTicks;
+                        stunnedCount++;
+                    }
+                }
+                pushWorldEvent(world, "Selo de Estase paralisou " + std::to_string(stunnedCount) + " inimigo(s)");
             }
         }
     }
@@ -62,6 +86,7 @@ void Combat::resolveAttacks(WorldState& world) {
     // 1. Armadilhas ativas no tick
     const TileCoord heroTile = worldToTile(hero.pos);
     int pendingHeroDamage = 0;
+    bool hitByTrap = false;
 
     for (Trap& trap : world.traps) {
         if (trap.phase != TrapPhase::Active) {
@@ -74,8 +99,12 @@ void Combat::resolveAttacks(WorldState& world) {
             if (!alreadyHit) {
                 trap.hitInCurrentPulse.push_back(hero.id);
                 pendingHeroDamage += trap.damage;
+                hitByTrap = true;
             }
         }
+    }
+    if (hitByTrap) {
+        pushWorldEvent(world, "Armadilha atingiu Heroi (-35 HP)");
     }
 
     // 2. Avaliar ataques simultâneos elegíveis antes da aplicação dos danos
@@ -110,7 +139,7 @@ void Combat::resolveAttacks(WorldState& world) {
 
     for (std::size_t idx : enemyIndices) {
         Enemy& e = world.enemies[idx];
-        if (!e.alive) {
+        if (!e.alive || e.stunnedTicks > 0) {
             continue;
         }
         if (e.attackCooldownTicks == 0 && distance(e.pos, hero.pos) <= e.attackRange) {
@@ -133,6 +162,11 @@ void Combat::resolveAttacks(WorldState& world) {
                     e.alive = false;
                     if (e.type == EnemyType::Guardian) {
                         world.bossDefeated = true;
+                        pushWorldEvent(world, "Guardiao da Maldicao derrotado!");
+                    } else if (e.type == EnemyType::ShadowWatcher) {
+                        pushWorldEvent(world, "Vigia Sombrio derrotado");
+                    } else {
+                        pushWorldEvent(world, "Sentinela derrotado");
                     }
                 }
                 break;
@@ -149,6 +183,7 @@ void Combat::resolveAttacks(WorldState& world) {
             hero.state = HeroState::Dead;
             world.heroDead = true;
             hero.intent = "Morto";
+            pushWorldEvent(world, "O Heroi caiu!");
         }
     }
 }

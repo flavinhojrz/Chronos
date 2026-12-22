@@ -23,6 +23,7 @@ struct Config {
     static constexpr int kCostRewind = 3;
     static constexpr int kCostFastForward = 1;
     static constexpr int kCostPlacePotion = 2;
+    static constexpr int kCostPlaceStasisSeal = 2;
 
     // Mapa
     static constexpr int kMapWidth = 32;
@@ -52,6 +53,14 @@ struct Config {
     static constexpr float kSentinelLeashRangeTiles = 7.0f;
     static constexpr float kSentinelSpeedTilesPerSec = 1.8f;
 
+    static constexpr int kShadowWatcherMaxHp = 22;
+    static constexpr int kShadowWatcherAttackDamage = 6;
+    static constexpr int kShadowWatcherAttackCooldownTicks = 24; // 0.8 s
+    static constexpr float kShadowWatcherAttackRangeTiles = 1.2f;
+    static constexpr float kShadowWatcherAggroRangeTiles = 5.0f;
+    static constexpr float kShadowWatcherLeashRangeTiles = 7.5f;
+    static constexpr float kShadowWatcherSpeedTilesPerSec = 2.3f;
+
     static constexpr int kGuardianMaxHp = 90;
     static constexpr int kGuardianAttackDamage = 20;
     static constexpr int kGuardianAttackCooldownTicks = 45; // 1.5 s
@@ -70,6 +79,9 @@ struct Config {
     // Itens
     static constexpr int kPotionHealAmount = 30;
     static constexpr float kPickupRadiusTiles = 0.6f;
+    static constexpr float kStasisTriggerRadiusTiles = 1.25f;
+    static constexpr float kStasisEffectRadiusTiles = 2.5f;
+    static constexpr int kStasisDurationTicks = 120; // 4.0 s a 30 Hz
 };
 
 } // namespace chronos

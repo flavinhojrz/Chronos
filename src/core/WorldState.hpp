@@ -7,6 +7,7 @@
 #include "entities/Types.hpp"
 
 #include <cstdint>
+#include <string>
 #include <vector>
 
 namespace chronos {
@@ -21,6 +22,15 @@ struct WorldState {
     std::uint64_t rngState = 0x9E3779B97F4A7C15ULL;
     bool bossDefeated = false;
     bool heroDead = false;
+    std::vector<std::string> eventLog;
 };
+
+inline void pushWorldEvent(WorldState& world, const std::string& entry) {
+    constexpr std::size_t kMaxEvents = 8;
+    world.eventLog.push_back(entry);
+    if (world.eventLog.size() > kMaxEvents) {
+        world.eventLog.erase(world.eventLog.begin());
+    }
+}
 
 } // namespace chronos

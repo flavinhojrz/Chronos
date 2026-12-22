@@ -76,10 +76,24 @@ InputEvents Input::process(Session& session,
         settings.showMetrics = !settings.showMetrics;
     }
 
-    // Mouse esquerdo: colocar poção no mapa ou clicar nos botões do HUD
+    if (IsKeyPressed(KEY_TAB)) {
+        settings.selectedTool = (settings.selectedTool == ItemType::Potion)
+                                    ? ItemType::StasisSeal
+                                    : ItemType::Potion;
+    }
+
+    if (session.screen() == ScreenState::Title) {
+        if (IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_D)) {
+            session.selectLayout(session.selectedLayout() + 1);
+        } else if (IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_A)) {
+            session.selectLayout(session.selectedLayout() - 1);
+        }
+    }
+
+    // Mouse esquerdo: colocar objeto temporal no mapa ou clicar nos botões do HUD
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
         if (outHasHoverTile && session.screen() == ScreenState::Playing) {
-            session.placePotion(outHoveredTile);
+            session.placeItem(outHoveredTile, settings.selectedTool);
             return events;
         }
 
