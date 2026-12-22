@@ -1,1 +1,47 @@
-# Chronos
+# Chronos — Ecos do Tempo
+Versão 0.1 (MVP) • C++17 + Raylib + CMake
+
+Chronos é um RPG 2D top-down no qual o jogador é o guardião do tempo, não o herói. O herói explora, combate, recua e descansa autonomamente; o jogador observa e intervém consumindo cristais finitos para pausar, acelerar, retroceder no tempo ou posicionar uma poção temporal.
+
+## Controles (MVP)
+- `Enter`: iniciar expedição / aceitar novo ciclo na tela de morte / jogar novamente após vitória ou derrota
+- `Espaço`: pausar (`-1` cristal) ou retomar (`0` cristais)
+- `F`: alternar velocidade normal / `2x` (`-1` cristal ao ativar, `0` ao desativar)
+- `R`: rewind de até 10 s (`-3` cristais; exige ao menos 1 s de histórico)
+- `Clique esquerdo`: colocar poção temporal em tile válido durante a pausa (`-2` cristais; máx. 1 ativa) ou acionar botões do HUD
+- `N`: iniciar nova expedição explícita
+
+## Build e testes
+
+### 1. Núcleo e testes headless (sem Raylib nem CMake)
+Verificado neste ambiente com `g++ 15.2.0` e `make`:
+```sh
+make test
+```
+Executa 38 testes determinísticos (`test_simulation`, `test_time`, `test_session`).
+
+### 2. Build completo com CMake + Raylib (GUI)
+Requer `cmake` (>= 3.16) e `raylib` (>= 5.0, ex.: `libraylib-dev` no Ubuntu/Debian):
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+./build/chronos
+```
+
+Build headless via CMake:
+```sh
+cmake -S . -B build-headless -DCHRONOS_BUILD_GAME=OFF -DBUILD_TESTING=ON
+cmake --build build-headless --parallel
+ctest --test-dir build-headless --output-on-failure
+```
+
+## Estrutura do projeto
+- `src/core/`: `Config.hpp`, `WorldState.hpp`, `Simulation.hpp/.cpp`, `Session.hpp/.cpp`
+- `src/entities/`: `Types.hpp`, `Hero.hpp`, `Enemy.hpp`, `Item.hpp`, `Trap.hpp`
+- `src/systems/`: `Navigation.hpp/.cpp`, `HeroAI.hpp/.cpp`, `Combat.hpp/.cpp`, `TimeHistory.hpp/.cpp`
+- `src/world/`: `TileMap.hpp/.cpp`, `Scenario.hpp/.cpp`
+- `src/presentation/`: `Input.hpp/.cpp`, `Renderer.hpp/.cpp`, `Game.hpp/.cpp` e `src/main.cpp`
+- `tests/`: `test_simulation.cpp`, `test_time.cpp`, `test_session.cpp`
+- `docs/`: GDD, arquitetura, roadmap, plano de ação, plano de testes e decisões.
+- `STATUS.md`: estado atual da execução e evidências verificadas.
