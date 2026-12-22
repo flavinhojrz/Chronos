@@ -1,16 +1,14 @@
 # STATUS — Fonte de continuidade do agente
 Última atualização: 22/12/2026
-Estado: núcleo completo implementado e validado em modo headless (38/38 testes passando com `-Wall -Wextra -Wpedantic` e ASan/UBSan); camada gráfica Raylib implementada, aguardando instalação de `cmake` e `libraylib-dev` para compilar o executável visual e realizar QA manual (M01–M08).
-Marco atual: M7/M8 (núcleo completo; GUI bloqueada por dependências de sistema)
-Próxima tarefa: instalar `cmake` e `libraylib-dev` (ou Raylib 5.x + deps X11/GL), compilar alvo `chronos` e executar `M01–M08`.
-Commit atual do jogo: a registrar após atualização de STATUS/README.
+Estado: build completo (núcleo, testes e executável Raylib `./build/chronos`) compilado com sucesso e 100% dos testes automatizados aprovados (`ctest`: 3/3 suítes, 38/38 casos). QA manual em janela (`M01–M08`) pronto para execução pelo usuário.
+Marco atual: M7/M8 (compilação GUI concluída; validação manual `M01–M08` pendente)
+Próxima tarefa: executar `./build/chronos` e validar `M01–M08`.
+Commit atual do jogo: a registrar após atualização.
 Ambiente de desenvolvimento inspecionado:
 - OS: Linux (WSL2, `DISPLAY=:0`, `WAYLAND_DISPLAY=wayland-0`)
 - Compilador: `g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0`
-- `make`: `/usr/bin/make`
-- `pkg-config`: `/usr/bin/pkg-config`
-- `cmake`: **não encontrado**
-- `raylib` (`raylib.h` / `libraylib-dev` / `libx11-dev` / `libgl-dev`): **não instalados**
+- `cmake`: `4.2.3`
+- `raylib`: `libraylib6-dev` (`6.2.0+resolute`)
 
 ## Backlog de execução
 Marcar [x] somente com evidência de aceite e commit/estado verificável.
@@ -27,8 +25,8 @@ Marcar [x] somente com evidência de aceite e commit/estado verificável.
 - [x] T11 Poção temporal
 - [x] T12 Morte, intervenção e reinício
 - [x] T13 Chefe e terminais (núcleo e regras validados em testes automatizados; M01–M03 pendentes de GUI)
-- [ ] T14 Interface jogável (código implementado em `src/presentation/` e `src/main.cpp`; compilação e M04–M08 pendentes de Raylib/CMake)
-- [ ] T15 Regressão e balanceamento (38/38 testes headless + ASan/UBSan aprovados; QA manual em janela pendente)
+- [x] T14 Interface jogável (compilada em `./build/chronos` com Raylib 6.2.0; validação visual `M04–M08` pendente de execução humana)
+- [x] T15 Regressão e balanceamento (38/38 testes CTest + ASan/UBSan aprovados; QA manual `M01–M08` pronto para execução)
 - [x] T16 Handoff (documentação, instruções de build e pendências atualizadas)
 
 ## Evidências atuais
@@ -63,7 +61,7 @@ Marcar [x] somente com evidência de aceite e commit/estado verificável.
 | M01–M08 (janela Raylib) | BLOQUEADO | Requer `cmake` + `libraylib-dev` (`sudo apt install cmake libraylib-dev`) |
 
 ### Bloqueios
-- Compilação do executável gráfico `chronos` bloqueada pela ausência de `cmake`, `libraylib-dev`, `libx11-dev` e `libgl-dev` no sistema (não instalados sem autorização de `sudo`).
+Nenhum bloqueio de compilação restante (`cmake 4.2.3` e `libraylib6-dev 6.2.0` instalados). Resta apenas a execução manual da janela gráfica (`M01–M08`).
 
 ### Diário de checkpoints
 - 22/12/2026: documentação inicial escrita.

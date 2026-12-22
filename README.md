@@ -21,7 +21,7 @@ make test
 Executa 38 testes determinísticos (`test_simulation`, `test_time`, `test_session`).
 
 ### 2. Build completo com CMake + Raylib (GUI)
-Requer `cmake` (>= 3.16) e `raylib` (>= 5.0, ex.: `libraylib-dev` no Ubuntu/Debian):
+Requer `cmake` (>= 3.16) e `raylib` (ex.: `libraylib6-dev` no Ubuntu 26.04 / `libraylib-dev`):
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build --parallel

@@ -30,7 +30,7 @@ else()
 endif()
 
 if(CHRONOS_BUILD_GAME)
-    find_package(raylib 5.0 QUIET)
+    find_package(raylib QUIET)
     if(NOT raylib_FOUND)
         find_package(PkgConfig QUIET)
         if(PkgConfig_FOUND)
