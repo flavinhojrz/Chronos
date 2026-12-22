@@ -76,6 +76,10 @@ InputEvents Input::process(Session& session,
         settings.showMetrics = !settings.showMetrics;
     }
 
+    if (IsKeyPressed(KEY_H)) {
+        settings.showHelp = !settings.showHelp;
+    }
+
     if (IsKeyPressed(KEY_TAB)) {
         settings.selectedTool = (settings.selectedTool == ItemType::Potion)
                                     ? ItemType::StasisSeal
@@ -93,6 +97,8 @@ InputEvents Input::process(Session& session,
         } else if (IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W)) {
             const int prevP = (static_cast<int>(session.selectedPersonality()) + 3) % 4;
             session.selectPersonality(static_cast<HeroPersonality>(prevP));
+        } else if (IsKeyPressed(KEY_G)) {
+            session.setCampaignMode(!session.isCampaignMode());
         }
     }
 

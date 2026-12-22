@@ -318,7 +318,12 @@ void drawHud(const Session& session, const PresentationSettings& settings) {
 
     // Cabeçalho
     DrawText("CHRONOS", hx + 16, 12, 24, Color{110, 225, 255, 255});
-    DrawText("Ecos do Tempo V0.4", hx + 16, 38, 12, Color{155, 168, 188, 255});
+    if (session.isCampaignMode()) {
+        std::snprintf(buf, sizeof(buf), "V1.0 | Ato %d/3", session.campaignAct());
+        DrawText(buf, hx + 16, 38, 12, Color{255, 210, 120, 255});
+    } else {
+        DrawText("Ecos do Tempo V1.0", hx + 16, 38, 12, Color{155, 168, 188, 255});
+    }
 
     std::snprintf(buf, sizeof(buf), "Ciclo %d/%d", session.currentLoop(), Config::kMaxLoops);
     drawPanel(static_cast<float>(hx + 188), 14.0f, 92.0f, 28.0f,
@@ -573,9 +578,10 @@ void drawOverlays(const Session& session,
     };
 
     if (session.screen() == ScreenState::Title) {
-        char titleSub[320];
+        char titleSub[384];
         std::snprintf(titleSub, sizeof(titleSub),
-                      "Mapa [< / >]: %d/3 - %s\nPersonalidade [Cima / Baixo]: %s\n\nPressione [Enter] para iniciar a expedicao.",
+                      "Modo [G]: %s | Mapa [< / >]: %d/3 - %s\nPersonalidade [Cima / Baixo]: %s\n[H] Ajuda e Creditos  |  [Enter] Iniciar Expedicao",
+                      session.isCampaignMode() ? "Campanha (3 Atos)" : "Mapa Unico",
                       session.selectedLayout() + 1, session.selectedLayoutName().c_str(),
                       session.selectedPersonalityName().c_str());
         drawCenterModal("CHRONOS - Ecos do Tempo",
@@ -593,6 +599,32 @@ void drawOverlays(const Session& session,
         drawCenterModal("DERROTA DEFINITIVA",
                         "Os 3 ciclos da expedicao se encerraram.\nPressione [Enter] para tentar novamente.",
                         RED, false);
+    }
+
+    // Modal de Ajuda / Sobre ([H])
+    if (settings.showHelp) {
+        DrawRectangle(0, 0, UiLayout::kMapWidthPx, UiLayout::kMapHeightPx, Color{6, 8, 14, 210});
+        const int hw = 660;
+        const int hh = 400;
+        const int hx = (UiLayout::kMapWidthPx - hw) / 2;
+        const int hy = (UiLayout::kMapHeightPx - hh) / 2;
+        drawPanel(static_cast<float>(hx), static_cast<float>(hy),
+                  static_cast<float>(hw), static_cast<float>(hh),
+                  Color{18, 22, 32, 252}, Color{110, 225, 255, 255});
+        DrawText("AJUDA E LICENCAS - CHRONOS V1.0", hx + 26, hy + 24, 22, Color{110, 225, 255, 255});
+        DrawText(
+            "Como jogar:\n"
+            "- O heroi age sozinho (explora, luta, recua e descansa na Taverna/Santuario).\n"
+            "- Voce controla o tempo gastando cristais finitos (10 iniciais, +4 por ato na Campanha).\n\n"
+            "Atalhos:\n"
+            "- [Espaco] Pausar (-1 cr) / Retomar (0)   |   [F] 2x (-1 cr) / 1x (0)\n"
+            "- [R] Rewind ate 10s (-3 cr)              |   [Tab] Alternar Pocao / Selo de Estase\n"
+            "- [Clique Esq] Colocar objeto em pausa    |   [M] Volume  [C] Contraste  [I] Metricas\n"
+            "- [N] Nova expedicao                      |   [H] Fechar esta janela\n\n"
+            "Creditos e Licencas:\n"
+            "- Codigo e audio procedural originais de Chronos (C++17).\n"
+            "- Biblioteca grafica: Raylib (licenca zlib/libpng).",
+            hx + 26, hy + 68, 14, WHITE);
     }
 }
 

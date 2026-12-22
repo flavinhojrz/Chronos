@@ -5,8 +5,10 @@ Chronos é um RPG 2D top-down no qual o jogador é o guardião do tempo, não o 
 
 ## Controles (MVP)
 - `Enter`: iniciar expedição / aceitar novo ciclo na tela de morte / jogar novamente após vitória ou derrota
+- `G` (na tela inicial): alternar entre **Mapa Único** e **Campanha (3 Atos)**
 - `← / →` (na tela inicial): escolher entre os 3 layouts de expedição
 - `↑ / ↓` (na tela inicial): escolher a personalidade do herói (`Equilibrado`, `Corajoso`, `Prudente`, `Curioso`)
+- `H`: abrir/fechar tela de **Ajuda e Licenças**
 - `Espaço`: pausar (`-1` cristal) ou retomar (`0` cristais)
 - `F`: alternar velocidade normal / `2x` (`-1` cristal ao ativar, `0` ao desativar)
 - `R`: rewind de até 10 s (`-3` cristais; exige ao menos 1 s de histórico)

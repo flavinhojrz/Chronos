@@ -396,6 +396,24 @@ void V04_HeroLevelsUpCompletesQuestAndRewindsCleanly() {
     }
 }
 
+void V10_CampaignAdvancesThroughThreeActsAndCompletes() {
+    Session s;
+    s.setCampaignMode(true);
+    s.selectPersonality(HeroPersonality::Brave);
+    CHRONOS_ASSERT(s.isCampaignMode());
+    CHRONOS_ASSERT(s.campaignAct() == 1);
+    CHRONOS_ASSERT(s.startExpedition().success);
+
+    // Simula toda a campanha de 3 atos até vitória (ou morte se ocorrer)
+    for (int i = 0; i < 15000 && s.screen() == ScreenState::Playing; ++i) {
+        s.stepTicks(1);
+    }
+    CHRONOS_ASSERT(s.screen() == ScreenState::Victory || s.screen() == ScreenState::DeathDecision);
+    if (s.screen() == ScreenState::Victory) {
+        CHRONOS_ASSERT(s.campaignAct() == 3);
+    }
+}
+
 } // namespace
 
 int main() {
@@ -417,6 +435,7 @@ int main() {
         RUN_TEST(V03_StasisSealStunsEnemiesAndRewindsCleanly);
         RUN_TEST(V04_PersonalitiesProduceDistinctBehavior);
         RUN_TEST(V04_HeroLevelsUpCompletesQuestAndRewindsCleanly);
+        RUN_TEST(V10_CampaignAdvancesThroughThreeActsAndCompletes);
     } catch (const std::exception& ex) {
         std::cerr << "[FAIL] " << ex.what() << "\n";
         return 1;

@@ -44,6 +44,10 @@ public:
     HeroPersonality selectedPersonality() const { return selectedPersonality_; }
     std::string selectedPersonalityName() const;
 
+    void setCampaignMode(bool enabled);
+    bool isCampaignMode() const { return campaignMode_; }
+    int campaignAct() const { return campaignAct_; }
+
     CommandResult startExpedition();
     CommandResult togglePause();
     CommandResult toggleFastForward();
@@ -83,6 +87,8 @@ private:
     TimeMode timeMode_ = TimeMode::Normal;
     int selectedLayout_ = 0;
     HeroPersonality selectedPersonality_ = HeroPersonality::Balanced;
+    bool campaignMode_ = false;
+    int campaignAct_ = 1;
     int crystals_ = Config::kInitialCrystals;
     int currentLoop_ = 1;
     double accumulatorSeconds_ = 0.0;
@@ -92,6 +98,7 @@ private:
     CommandResult fail(const std::string& msg);
     CommandResult succeed(const std::string& msg);
     bool hasActiveTemporalPotion() const;
+    void handleVictoryOutcome();
 };
 
 } // namespace chronos

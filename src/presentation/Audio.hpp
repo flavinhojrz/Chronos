@@ -11,6 +11,7 @@ public:
 
     void setVolumeLevel(int level); // 0=Mudo, 1=50%, 2=100%
     int volumeLevel() const { return volumeLevel_; }
+    void updateMusic();
 
     void playAttack();
     void playHit();
@@ -30,6 +31,7 @@ private:
     Sound sfxRewind_{};
     Sound sfxVictory_{};
     Sound sfxDefeat_{};
+    Sound bgmLoop_{};
 };
 
 } // namespace chronos

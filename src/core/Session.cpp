@@ -47,6 +47,15 @@ std::string Session::selectedPersonalityName() const {
     return personalityName(selectedPersonality_);
 }
 
+void Session::setCampaignMode(bool enabled) {
+    campaignMode_ = enabled;
+    campaignAct_ = 1;
+    if (campaignMode_) {
+        selectedLayout_ = 0;
+    }
+    loadScenario(Scenario::createExpedition(selectedLayout_, selectedPersonality_));
+}
+
 CommandResult Session::fail(const std::string& msg) {
     lastFeedback_ = msg;
     lastFeedbackIsError_ = true;
@@ -72,6 +81,13 @@ CommandResult Session::startExpedition() {
     if (screen_ != ScreenState::Title) {
         return fail("Expedição já iniciada.");
     }
+    if (campaignMode_) {
+        campaignAct_ = 1;
+        selectedLayout_ = 0;
+        auto data = Scenario::createExpedition(0, selectedPersonality_);
+        map_ = std::move(data.map);
+        initialWorld_ = std::move(data.initialWorld);
+    }
     world_ = initialWorld_;
     history_.reset(world_);
     crystals_ = Config::kInitialCrystals;
@@ -79,7 +95,7 @@ CommandResult Session::startExpedition() {
     accumulatorSeconds_ = 0.0;
     screen_ = ScreenState::Playing;
     timeMode_ = TimeMode::Normal;
-    return succeed("Expedição iniciada! Ciclo 1/3.");
+    return succeed(campaignMode_ ? "Campanha iniciada! Ato 1/3." : "Expedição iniciada! Ciclo 1/3.");
 }
 
 CommandResult Session::togglePause() {
@@ -251,6 +267,13 @@ CommandResult Session::acceptDeath() {
 }
 
 CommandResult Session::startNewRun() {
+    if (campaignMode_) {
+        campaignAct_ = 1;
+        selectedLayout_ = 0;
+        auto data = Scenario::createExpedition(0, selectedPersonality_);
+        map_ = std::move(data.map);
+        initialWorld_ = std::move(data.initialWorld);
+    }
     world_ = initialWorld_;
     history_.reset(world_);
     crystals_ = Config::kInitialCrystals;
@@ -258,7 +281,47 @@ CommandResult Session::startNewRun() {
     accumulatorSeconds_ = 0.0;
     screen_ = ScreenState::Playing;
     timeMode_ = TimeMode::Normal;
-    return succeed("Nova expedição iniciada.");
+    return succeed(campaignMode_ ? "Nova campanha iniciada! Ato 1/3." : "Nova expedição iniciada.");
+}
+
+void Session::handleVictoryOutcome() {
+    if (campaignMode_ && campaignAct_ < Scenario::kLayoutCount) {
+        const int savedLevel = world_.hero.level;
+        const int savedXp = world_.hero.xp;
+        const int savedBonusDmg = world_.hero.bonusDamage;
+        const int savedMaxHp = world_.hero.maxHp;
+
+        campaignAct_++;
+        selectedLayout_ = campaignAct_ - 1;
+        auto nextData = Scenario::createExpedition(selectedLayout_, selectedPersonality_);
+        map_ = std::move(nextData.map);
+        initialWorld_ = std::move(nextData.initialWorld);
+        initialWorld_.hero.level = savedLevel;
+        initialWorld_.hero.xp = savedXp;
+        initialWorld_.hero.bonusDamage = savedBonusDmg;
+        initialWorld_.hero.maxHp = savedMaxHp;
+        initialWorld_.hero.hp = savedMaxHp;
+
+        world_ = initialWorld_;
+        crystals_ += 4;
+        currentLoop_ = 1;
+        history_.reset(world_);
+        accumulatorSeconds_ = 0.0;
+        screen_ = ScreenState::Playing;
+        timeMode_ = TimeMode::Normal;
+        lastFeedback_ = "Ato " + std::to_string(campaignAct_) + "/3 iniciado! (+4 cristais)";
+        lastFeedbackIsError_ = false;
+        pushWorldEvent(world_, lastFeedback_);
+        return;
+    }
+
+    screen_ = ScreenState::Victory;
+    timeMode_ = TimeMode::Paused;
+    accumulatorSeconds_ = 0.0;
+    lastFeedback_ = campaignMode_
+                        ? "Campanha concluida! Todos os 3 atos vencidos!"
+                        : "Guardião derrotado! Vitória da expedição!";
+    lastFeedbackIsError_ = false;
 }
 
 void Session::updateFrame(double frameDeltaSeconds) {
@@ -289,11 +352,7 @@ void Session::updateFrame(double frameDeltaSeconds) {
             return;
         }
         if (out == Outcome::Victory) {
-            screen_ = ScreenState::Victory;
-            timeMode_ = TimeMode::Paused;
-            accumulatorSeconds_ = 0.0;
-            lastFeedback_ = "Guardião derrotado! Vitória da expedição!";
-            lastFeedbackIsError_ = false;
+            handleVictoryOutcome();
             return;
         }
     }
@@ -320,9 +379,7 @@ void Session::stepTicks(int ticks) {
             break;
         }
         if (out == Outcome::Victory) {
-            screen_ = ScreenState::Victory;
-            timeMode_ = TimeMode::Paused;
-            accumulatorSeconds_ = 0.0;
+            handleVictoryOutcome();
             break;
         }
     }

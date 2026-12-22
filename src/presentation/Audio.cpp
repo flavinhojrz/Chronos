@@ -43,6 +43,44 @@ Sound makeTone(float startFreq, float endFreq, float durationSec, float amp, boo
     return snd;
 }
 
+Sound makeAmbientLoop() {
+    constexpr int kSampleRate = 22050;
+    constexpr float kDurationSec = 4.0f;
+    const int frameCount = static_cast<int>(kDurationSec * static_cast<float>(kSampleRate));
+    auto* samples = static_cast<short*>(std::malloc(static_cast<std::size_t>(frameCount) * sizeof(short)));
+    if (!samples) {
+        return Sound{};
+    }
+
+    // Progressão suave pentatônica em Ré menor (D3, F3, A3, C4)
+    constexpr float kNotes[4] = {146.83f, 174.61f, 220.00f, 261.63f};
+    double p0 = 0.0;
+    double p1 = 0.0;
+    for (int i = 0; i < frameCount; ++i) {
+        const float sec = static_cast<float>(i) / static_cast<float>(kSampleRate);
+        const int beat = static_cast<int>(sec) % 4;
+        const float localT = sec - static_cast<float>(static_cast<int>(sec));
+        const float env = std::sin(3.14159265f * localT); // Fade suave em cada nota (sem estalo no loop)
+
+        p0 += 2.0 * 3.14159265358979323846 * static_cast<double>(kNotes[beat]) / static_cast<double>(kSampleRate);
+        p1 += 2.0 * 3.14159265358979323846 * static_cast<double>(73.42f) / static_cast<double>(kSampleRate); // Drone D2
+        const float val = (0.55f * static_cast<float>(std::sin(p0)) * env +
+                           0.45f * static_cast<float>(std::sin(p1))) * 0.08f * 32767.0f;
+        samples[i] = static_cast<short>(val);
+    }
+
+    Wave wave{};
+    wave.frameCount = static_cast<unsigned int>(frameCount);
+    wave.sampleRate = static_cast<unsigned int>(kSampleRate);
+    wave.sampleSize = 16;
+    wave.channels = 1;
+    wave.data = samples;
+
+    Sound snd = LoadSoundFromWave(wave);
+    UnloadWave(wave);
+    return snd;
+}
+
 } // namespace
 
 void Audio::init() {
@@ -59,6 +97,7 @@ void Audio::init() {
     sfxRewind_ = makeTone(760.0f, 220.0f, 0.26f, 0.28f, false);
     sfxVictory_ = makeTone(523.25f, 1046.5f, 0.38f, 0.28f, false);
     sfxDefeat_ = makeTone(240.0f, 95.0f, 0.42f, 0.28f, true);
+    bgmLoop_ = makeAmbientLoop();
     setVolumeLevel(volumeLevel_);
 }
 
@@ -66,6 +105,8 @@ void Audio::shutdown() {
     if (!ready_) {
         return;
     }
+    StopSound(bgmLoop_);
+    UnloadSound(bgmLoop_);
     UnloadSound(sfxAttack_);
     UnloadSound(sfxHit_);
     UnloadSound(sfxHeal_);
@@ -84,6 +125,18 @@ void Audio::setVolumeLevel(int level) {
     }
     const float vol = (volumeLevel_ == 0) ? 0.0f : (volumeLevel_ == 1 ? 0.45f : 1.0f);
     SetMasterVolume(vol);
+    if (volumeLevel_ == 0 && IsSoundPlaying(bgmLoop_)) {
+        StopSound(bgmLoop_);
+    }
+}
+
+void Audio::updateMusic() {
+    if (!ready_ || volumeLevel_ == 0) {
+        return;
+    }
+    if (!IsSoundPlaying(bgmLoop_)) {
+        PlaySound(bgmLoop_);
+    }
 }
 
 void Audio::playAttack() {

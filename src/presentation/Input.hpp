@@ -35,6 +35,7 @@ struct PresentationSettings {
     int volumeLevel = 2;      // 0=Mudo, 1=50%, 2=100%
     bool highContrast = false;
     bool showMetrics = false;
+    bool showHelp = false;
     float rewindFlashTimer = 0.0f;
     ItemType selectedTool = ItemType::Potion;
 };

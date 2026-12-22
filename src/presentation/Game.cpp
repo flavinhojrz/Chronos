@@ -25,6 +25,7 @@ void Game::run() {
         bool hasHoverTile = false;
 
         const InputEvents events = Input::process(session_, settings_, hoveredTile, hasHoverTile);
+        audio_.updateMusic();
         if (events.volumeChanged) {
             audio_.setVolumeLevel(settings_.volumeLevel);
         }
