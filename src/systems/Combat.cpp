@@ -1,0 +1,162 @@
+#include "systems/Combat.hpp"
+
+#include "core/Config.hpp"
+
+#include <algorithm>
+#include <vector>
+
+namespace chronos {
+
+void Combat::updateTraps(WorldState& world) {
+    for (Trap& trap : world.traps) {
+        const TrapPhase prevPhase = trap.phase;
+        trap.cycleTick = (trap.cycleTick + 1) % Config::kTrapCycleTicks;
+
+        if (trap.cycleTick < Config::kTrapInactiveTicks) {
+            trap.phase = TrapPhase::Inactive;
+        } else if (trap.cycleTick < Config::kTrapInactiveTicks + Config::kTrapWarningTicks) {
+            trap.phase = TrapPhase::Warning;
+        } else {
+            trap.phase = TrapPhase::Active;
+        }
+
+        if (prevPhase == TrapPhase::Active && trap.phase != TrapPhase::Active) {
+            trap.hitInCurrentPulse.clear();
+        }
+    }
+}
+
+void Combat::resolveItems(WorldState& world) {
+    Hero& hero = world.hero;
+    if (hero.hp <= 0 || hero.state == HeroState::Dead) {
+        return;
+    }
+
+    const TileCoord heroTile = worldToTile(hero.pos);
+    for (Item& item : world.items) {
+        if (item.consumed) {
+            continue;
+        }
+        const bool onTile = (heroTile == item.tile);
+        const bool inRadius = distance(hero.pos, item.pos) <= Config::kPickupRadiusTiles;
+        if ((onTile || inRadius) && hero.hp < Config::kHeroUsePotionHpThreshold) {
+            item.consumed = true;
+            hero.hp = std::min(hero.maxHp, hero.hp + item.healAmount);
+            if (hero.targetItemId == item.id) {
+                hero.targetItemId = 0;
+            }
+        }
+    }
+}
+
+void Combat::resolveAttacks(WorldState& world) {
+    Hero& hero = world.hero;
+    if (hero.hp <= 0 || hero.state == HeroState::Dead) {
+        return;
+    }
+
+    // 1. Armadilhas ativas no tick
+    const TileCoord heroTile = worldToTile(hero.pos);
+    int pendingHeroDamage = 0;
+
+    for (Trap& trap : world.traps) {
+        if (trap.phase != TrapPhase::Active) {
+            continue;
+        }
+        if (heroTile == trap.tile) {
+            const bool alreadyHit = std::find(trap.hitInCurrentPulse.begin(),
+                                              trap.hitInCurrentPulse.end(),
+                                              hero.id) != trap.hitInCurrentPulse.end();
+            if (!alreadyHit) {
+                trap.hitInCurrentPulse.push_back(hero.id);
+                pendingHeroDamage += trap.damage;
+            }
+        }
+    }
+
+    // 2. Avaliar ataques simultâneos elegíveis antes da aplicação dos danos
+    EntityId heroTargetToDamage = 0;
+    int heroDamageToDeal = 0;
+
+    if (hero.state == HeroState::Fighting && hero.attackCooldownTicks == 0 && hero.targetEnemyId != 0) {
+        for (const Enemy& e : world.enemies) {
+            if (e.id == hero.targetEnemyId && e.alive) {
+                if (distance(hero.pos, e.pos) <= Config::kHeroAttackRangeTiles) {
+                    heroTargetToDamage = e.id;
+                    heroDamageToDeal = Config::kHeroAttackDamage;
+                    hero.attackCooldownTicks = Config::kHeroAttackCooldownTicks;
+                }
+                break;
+            }
+        }
+    }
+
+    // Ordenação determinística por ID para inimigos
+    std::vector<std::size_t> enemyIndices;
+    enemyIndices.reserve(world.enemies.size());
+    for (std::size_t i = 0; i < world.enemies.size(); ++i) {
+        enemyIndices.push_back(i);
+    }
+    std::sort(enemyIndices.begin(), enemyIndices.end(), [&world](std::size_t a, std::size_t b) {
+        return world.enemies[a].id < world.enemies[b].id;
+    });
+
+    for (std::size_t idx : enemyIndices) {
+        Enemy& e = world.enemies[idx];
+        if (!e.alive) {
+            continue;
+        }
+        if (e.attackCooldownTicks == 0 && distance(e.pos, hero.pos) <= e.attackRange) {
+            pendingHeroDamage += e.damage;
+            e.attackCooldownTicks = e.attackIntervalTicks;
+        }
+    }
+
+    // 3. Aplicar danos simultaneamente
+    if (heroTargetToDamage != 0) {
+        for (Enemy& e : world.enemies) {
+            if (e.id == heroTargetToDamage && e.alive) {
+                e.hp = std::max(0, e.hp - heroDamageToDeal);
+                if (e.hp == 0) {
+                    e.alive = false;
+                    if (e.type == EnemyType::Guardian) {
+                        world.bossDefeated = true;
+                    }
+                }
+                break;
+            }
+        }
+    }
+
+    if (pendingHeroDamage > 0) {
+        hero.hp = std::max(0, hero.hp - pendingHeroDamage);
+        if (hero.hp == 0) {
+            hero.state = HeroState::Dead;
+            world.heroDead = true;
+            hero.intent = "Morto";
+        }
+    }
+}
+
+void Combat::resolveSanctuaryHeal(WorldState& world, const TileMap& map) {
+    Hero& hero = world.hero;
+    if (hero.hp <= 0 || hero.state != HeroState::Resting) {
+        hero.healAccumulatorTicks = 0;
+        return;
+    }
+    if (!map.isSanctuary(worldToTile(hero.pos))) {
+        hero.healAccumulatorTicks = 0;
+        return;
+    }
+
+    // 15 HP/s a 30 Hz = 1 HP a cada 2 ticks
+    hero.healAccumulatorTicks++;
+    if (hero.healAccumulatorTicks >= 2) {
+        hero.healAccumulatorTicks = 0;
+        if (hero.hp < hero.maxHp) {
+            hero.hp = std::min(hero.maxHp, hero.hp + 1);
+        }
+    }
+}
+
+} // namespace chronos

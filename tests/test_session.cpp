@@ -1,0 +1,280 @@
+#include "TestAssert.hpp"
+
+#include "core/Config.hpp"
+#include "core/Session.hpp"
+#include "world/Scenario.hpp"
+
+#include <iostream>
+
+using namespace chronos;
+
+namespace {
+
+void E01_InitialCrystals10() {
+    Session s;
+    s.startExpedition();
+    CHRONOS_ASSERT(s.crystals() == 10);
+    CHRONOS_ASSERT(s.currentLoop() == 1);
+}
+
+void E02_PauseAndFastForwardCosts() {
+    Session s;
+    s.startExpedition();
+
+    CHRONOS_ASSERT(s.togglePause().success);
+    CHRONOS_ASSERT(s.crystals() == 9);
+    CHRONOS_ASSERT(s.togglePause().success);
+    CHRONOS_ASSERT(s.crystals() == 9);
+
+    CHRONOS_ASSERT(s.toggleFastForward().success);
+    CHRONOS_ASSERT(s.crystals() == 8);
+    CHRONOS_ASSERT(s.toggleFastForward().success);
+    CHRONOS_ASSERT(s.crystals() == 8);
+}
+
+void E03_InsufficientCrystalsRewindRejected() {
+    Session s;
+    s.startExpedition();
+    s.stepTicks(60);
+
+    // Gasta 8 cristais com pausas -> sobra 2
+    for (int i = 0; i < 8; ++i) {
+        CHRONOS_ASSERT(s.togglePause().success); // -1
+        CHRONOS_ASSERT(s.togglePause().success); // 0
+    }
+    CHRONOS_ASSERT(s.crystals() == 2);
+
+    const Tick tickBefore = s.world().tick;
+    CHRONOS_ASSERT(!s.rewind().success);
+    CHRONOS_ASSERT(s.crystals() == 2);
+    CHRONOS_ASSERT(s.world().tick == tickBefore);
+}
+
+void E04_NoRefundOnRewindOrAcceptDeath() {
+    Session s(Scenario::createRescueFixture());
+    s.startExpedition();
+    s.stepTicks(40);
+    CHRONOS_ASSERT(s.rewind().success); // 10 -> 7
+    CHRONOS_ASSERT(s.crystals() == 7);
+
+    // Deixa morrer na armadilha
+    s.stepTicks(300);
+    CHRONOS_ASSERT(s.screen() == ScreenState::DeathDecision);
+    CHRONOS_ASSERT(s.acceptDeath().success);
+    CHRONOS_ASSERT(s.crystals() == 7); // Não reembolsa
+    CHRONOS_ASSERT(s.currentLoop() == 2);
+}
+
+void E05_RepeatedInvalidActionsNoExtraCost() {
+    Session s;
+    s.startExpedition();
+    for (int i = 0; i < 5; ++i) {
+        CHRONOS_ASSERT(!s.rewind().success); // Tick 0 sem histórico
+        CHRONOS_ASSERT(!s.placePotion(TileCoord{4, 4}).success); // Fora de pausa
+    }
+    CHRONOS_ASSERT(s.crystals() == 10);
+}
+
+void E06_InvalidPotionPlacementsRejected() {
+    Session s;
+    s.startExpedition();
+    s.stepTicks(10);
+
+    // Fora de pausa
+    CHRONOS_ASSERT(!s.placePotion(TileCoord{4, 4}).success);
+
+    CHRONOS_ASSERT(s.togglePause().success); // 10 -> 9
+    // Parede
+    CHRONOS_ASSERT(!s.placePotion(TileCoord{0, 0}).success);
+    // Ocupado pelo herói
+    CHRONOS_ASSERT(!s.placePotion(worldToTile(s.world().hero.pos)).success);
+    // Armadilha
+    CHRONOS_ASSERT(!s.placePotion(TileCoord{18, 9}).success);
+    // Fora do mapa
+    CHRONOS_ASSERT(!s.placePotion(TileCoord{-1, -1}).success);
+
+    CHRONOS_ASSERT(s.crystals() == 9);
+}
+
+void E07_OnlyOneActiveTemporalPotion() {
+    Session s;
+    s.startExpedition();
+    s.stepTicks(10);
+    CHRONOS_ASSERT(s.togglePause().success); // 9
+
+    CHRONOS_ASSERT(s.placePotion(TileCoord{4, 4}).success); // 7
+    CHRONOS_ASSERT(s.crystals() == 7);
+    CHRONOS_ASSERT(!s.placePotion(TileCoord{4, 5}).success);
+    CHRONOS_ASSERT(s.crystals() == 7);
+}
+
+void E08_ArchitectureExampleSequence() {
+    Session s;
+    s.startExpedition();
+    s.stepTicks(360);
+    CHRONOS_ASSERT(s.crystals() == 10);
+
+    CHRONOS_ASSERT(s.togglePause().success); // 10 -> 9
+    CHRONOS_ASSERT(s.crystals() == 9);
+
+    CHRONOS_ASSERT(s.placePotion(TileCoord{4, 4}).success); // 9 -> 7
+    CHRONOS_ASSERT(s.crystals() == 7);
+
+    CHRONOS_ASSERT(s.rewind().success); // 7 -> 4
+    CHRONOS_ASSERT(s.crystals() == 4);
+    CHRONOS_ASSERT(s.world().tick == 60);
+}
+
+void L01_L02_L03_L04_L05_L07_DeathRewindLoopsAndDefeat() {
+    Session s(Scenario::createRescueFixture());
+    s.startExpedition();
+
+    // Avança até morrer na armadilha
+    s.stepTicks(300);
+    CHRONOS_ASSERT(s.screen() == ScreenState::DeathDecision);
+    CHRONOS_ASSERT(s.world().hero.hp == 0);
+
+    // L02: Rewind a partir da decisão de morte
+    if (s.history().canRewind()) {
+        CHRONOS_ASSERT(s.rewind().success);
+        CHRONOS_ASSERT(s.screen() == ScreenState::Playing);
+        CHRONOS_ASSERT(s.world().hero.hp > 0);
+        CHRONOS_ASSERT(s.currentLoop() == 1);
+    }
+
+    // Deixa morrer novamente e aceita ciclo 1 -> 2
+    s.stepTicks(300);
+    CHRONOS_ASSERT(s.screen() == ScreenState::DeathDecision);
+    const int crystalsBeforeAccept = s.crystals();
+    CHRONOS_ASSERT(s.acceptDeath().success);
+    CHRONOS_ASSERT(s.currentLoop() == 2);
+    CHRONOS_ASSERT(s.crystals() == crystalsBeforeAccept);
+    CHRONOS_ASSERT(s.world().tick == 0);
+    // L04: Sem histórico anterior após reset
+    CHRONOS_ASSERT(!s.rewind().success);
+
+    // Ciclo 2 -> 3
+    s.stepTicks(300);
+    CHRONOS_ASSERT(s.screen() == ScreenState::DeathDecision);
+    CHRONOS_ASSERT(s.acceptDeath().success);
+    CHRONOS_ASSERT(s.currentLoop() == 3);
+
+    // L05: Terceira morte aceita -> Derrota definitiva
+    s.stepTicks(300);
+    CHRONOS_ASSERT(s.screen() == ScreenState::DeathDecision);
+    CHRONOS_ASSERT(s.acceptDeath().success);
+    CHRONOS_ASSERT(s.screen() == ScreenState::Defeat);
+    CHRONOS_ASSERT(!s.rewind().success);
+    CHRONOS_ASSERT(!s.togglePause().success);
+
+    // L07: Novo jogo após terminal
+    CHRONOS_ASSERT(s.startNewRun().success);
+    CHRONOS_ASSERT(s.screen() == ScreenState::Playing);
+    CHRONOS_ASSERT(s.crystals() == 10);
+    CHRONOS_ASSERT(s.currentLoop() == 1);
+    CHRONOS_ASSERT(s.world().tick == 0);
+}
+
+void L06_VictoryAndSimultaneousDeathPrecedence() {
+    // 1. Vitória normal quando chefe morre e herói vive
+    TileMap map(8, 5);
+    for (int y = 0; y < 5; ++y) {
+        for (int x = 0; x < 8; ++x) {
+            map.set(x, y, (x == 0 || y == 0 || x == 7 || y == 4) ? TileType::Wall : TileType::Floor);
+        }
+    }
+    map.setSpawnTile(TileCoord{1, 2});
+    map.setSanctuaryTile(TileCoord{1, 2});
+    map.setBossGoalTile(TileCoord{5, 2});
+
+    ScenarioData d1;
+    d1.map = map;
+    d1.initialWorld.hero.id = 1;
+    d1.initialWorld.hero.pos = tileCenter(TileCoord{3, 2});
+    d1.initialWorld.hero.hp = 100;
+    Enemy boss;
+    boss.id = 10;
+    boss.type = EnemyType::Guardian;
+    boss.pos = tileCenter(TileCoord{4, 2});
+    boss.homePos = boss.pos;
+    boss.hp = 15; // Morre em 1 golpe do herói
+    boss.maxHp = 90;
+    boss.damage = 20;
+    boss.attackIntervalTicks = 45;
+    boss.attackRange = 1.35f;
+    d1.initialWorld.enemies.push_back(boss);
+
+    Session s1(d1);
+    s1.startExpedition();
+    s1.stepTicks(10);
+    CHRONOS_ASSERT(s1.screen() == ScreenState::Victory);
+
+    // 2. Morte simultânea: herói com 35 HP (>30, não foge) e boss com 15 HP e 35 dano -> ambos morrem no tick 1, herói prevalece!
+    ScenarioData d2 = d1;
+    d2.initialWorld.hero.hp = 35;
+    d2.initialWorld.enemies[0].damage = 35;
+    Session s2(d2);
+    s2.startExpedition();
+    s2.stepTicks(1);
+    CHRONOS_ASSERT(s2.world().bossDefeated);
+    CHRONOS_ASSERT(s2.world().heroDead);
+    CHRONOS_ASSERT(s2.screen() == ScreenState::DeathDecision);
+}
+
+void M02_RescueFixtureSavedByRewindAndPotion() {
+    Session s(Scenario::createRescueFixture());
+    s.startExpedition();
+
+    // Sem intervenção: herói pisa na armadilha ativa e morre
+    s.stepTicks(200);
+    CHRONOS_ASSERT(s.screen() == ScreenState::DeathDecision);
+
+    // Com intervenção: volta no tempo, pausa, coloca poção antes da armadilha
+    CHRONOS_ASSERT(s.rewind().success);
+    CHRONOS_ASSERT(s.togglePause().success);
+    CHRONOS_ASSERT(s.placePotion(TileCoord{3, 1}).success);
+    CHRONOS_ASSERT(s.togglePause().success);
+
+    // Agora o herói coleta a poção (+30 HP -> 65 HP), sobrevive à armadilha (65 -> 30 HP) e derrota o chefe!
+    s.stepTicks(400);
+    CHRONOS_ASSERT(s.screen() == ScreenState::Victory);
+}
+
+void QA_DefaultExpeditionCompletesWithoutSoftlock() {
+    Session s;
+    s.startExpedition();
+    // Executa até 3 minutos simulados (5400 ticks) sem intervenção para verificar ausência de softlock
+    for (int i = 0; i < 5400 && s.screen() == ScreenState::Playing; ++i) {
+        s.stepTicks(1);
+    }
+    CHRONOS_ASSERT(s.screen() == ScreenState::Victory || s.screen() == ScreenState::DeathDecision);
+    std::cout << "  [QA DefaultRun] outcome="
+              << (s.screen() == ScreenState::Victory ? "Victory" : "DeathDecision")
+              << " tick=" << s.world().tick
+              << " heroHp=" << s.world().hero.hp << "\n";
+}
+
+} // namespace
+
+int main() {
+    int passed = 0;
+    try {
+        RUN_TEST(E01_InitialCrystals10);
+        RUN_TEST(E02_PauseAndFastForwardCosts);
+        RUN_TEST(E03_InsufficientCrystalsRewindRejected);
+        RUN_TEST(E04_NoRefundOnRewindOrAcceptDeath);
+        RUN_TEST(E05_RepeatedInvalidActionsNoExtraCost);
+        RUN_TEST(E06_InvalidPotionPlacementsRejected);
+        RUN_TEST(E07_OnlyOneActiveTemporalPotion);
+        RUN_TEST(E08_ArchitectureExampleSequence);
+        RUN_TEST(L01_L02_L03_L04_L05_L07_DeathRewindLoopsAndDefeat);
+        RUN_TEST(L06_VictoryAndSimultaneousDeathPrecedence);
+        RUN_TEST(M02_RescueFixtureSavedByRewindAndPotion);
+        RUN_TEST(QA_DefaultExpeditionCompletesWithoutSoftlock);
+    } catch (const std::exception& ex) {
+        std::cerr << "[FAIL] " << ex.what() << "\n";
+        return 1;
+    }
+    std::cout << "test_session: " << passed << " passed.\n";
+    return 0;
+}
