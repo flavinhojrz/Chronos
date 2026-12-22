@@ -62,17 +62,17 @@ void Input::process(Session& session, TileCoord& outHoveredTile, bool& outHasHov
             return;
         }
 
-        const float bx = static_cast<float>(UiLayout::kHudX + 16);
-        const float bw = static_cast<float>(UiLayout::kHudWidth - 32);
-        const float bh = 34.0f;
+        const float bx = UiLayout::kBtnX;
+        const float bw = UiLayout::kBtnW;
+        const float bh = UiLayout::kBtnH;
 
-        if (isPointInRect(mouse, bx, 355.0f, bw, bh)) {
+        if (isPointInRect(mouse, bx, UiLayout::kBtnPauseY, bw, bh)) {
             session.togglePause();
-        } else if (isPointInRect(mouse, bx, 397.0f, bw, bh)) {
+        } else if (isPointInRect(mouse, bx, UiLayout::kBtnFastY, bw, bh)) {
             session.toggleFastForward();
-        } else if (isPointInRect(mouse, bx, 439.0f, bw, bh)) {
+        } else if (isPointInRect(mouse, bx, UiLayout::kBtnRewindY, bw, bh)) {
             session.rewind();
-        } else if (isPointInRect(mouse, bx, 481.0f, bw, bh)) {
+        } else if (isPointInRect(mouse, bx, UiLayout::kBtnActionY, bw, bh)) {
             if (session.screen() == ScreenState::Title) {
                 session.startExpedition();
             } else if (session.screen() == ScreenState::DeathDecision) {
